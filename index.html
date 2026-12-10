@@ -572,7 +572,7 @@
         </div>
 
         <form id="form-entrada" onsubmit="handleRegistrarEntrada(event)" class="mt-5 space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fecha de Compra *</label>
               <input type="date" id="ent-fecha" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
@@ -581,7 +581,7 @@
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Número de Albarán *</label>
               <input type="text" id="ent-albaran" required placeholder="Ej: ALB-2026-0145" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre Comercial *</label>
               <input type="text" id="ent-nombre" list="productos-datalist" onchange="autoFillProductDetails()" required placeholder="Ej: Atlantis Activ" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
               <datalist id="productos-datalist"></datalist>
@@ -596,10 +596,14 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Unidad de Medida *</label>
-              <select id="ent-unidad" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white font-semibold">
+              <select id="ent-unidad" onchange="updateEntradaUnidadHint()" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white font-semibold">
                 <option value="L">Litros (L)</option>
                 <option value="kg">Kilogramos (kg)</option>
               </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Dosis Media (<span id="ent-dosis-unidad-label">L</span>/ha) *</label>
+              <input type="number" step="0.001" min="0.001" id="ent-dosis-media" required placeholder="Ej: 1.500" class="w-full rounded-xl border border-blue-300 px-3.5 py-2 text-sm bg-blue-50/40 font-semibold text-gray-900" />
             </div>
           </div>
 
@@ -657,13 +661,15 @@
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-800 text-white text-xs uppercase">
               <tr>
-                <th class="px-4 py-3 text-left font-bold">Nombre Comercial</th>
-                <th class="px-4 py-3 text-left font-bold">Nº Reg. ROPO</th>
-                <th class="px-4 py-3 text-left font-bold">Materias Activas · Grupo HRAC · Adventicia</th>
-                <th class="px-4 py-3 text-right font-bold">Comprado</th>
-                <th class="px-4 py-3 text-right font-bold">Gastado</th>
-                <th class="px-4 py-3 text-right font-bold">Disponible</th>
-                <th class="px-4 py-3 text-center font-bold">Estado</th>
+                <th class="px-3.5 py-3 text-left font-bold">Nombre Comercial</th>
+                <th class="px-3.5 py-3 text-left font-bold">Nº Reg. ROPO</th>
+                <th class="px-3.5 py-3 text-left font-bold">Materias Activas · Grupo HRAC · Adventicia</th>
+                <th class="px-3.5 py-3 text-right font-bold">Comprado</th>
+                <th class="px-3.5 py-3 text-right font-bold">Gastado</th>
+                <th class="px-3.5 py-3 text-right font-bold">Disponible</th>
+                <th class="px-3.5 py-3 text-right font-bold bg-agro-900/60" title="Editable directamente en la tabla">Dosis Media</th>
+                <th class="px-3.5 py-3 text-right font-bold bg-agro-900/60" title="Cálculo automático: Disponible / Dosis Media">Sup. a Aplicar</th>
+                <th class="px-3.5 py-3 text-center font-bold">Estado</th>
               </tr>
             </thead>
             <tbody id="existencias-tbody" class="divide-y divide-gray-100"></tbody>
@@ -1142,6 +1148,7 @@
       const data = raw || {};
       const productos = normalizeArrayFromFirebase(data.productos).map(p => ({
         ...p,
+        dosisMedia: (p.dosisMedia !== undefined && p.dosisMedia !== null && !isNaN(Number(p.dosisMedia))) ? Number(p.dosisMedia) : 0,
         materias: normalizeArrayFromFirebase(p.materias)
       }));
       const parcelas = normalizeArrayFromFirebase(data.parcelas);
@@ -1438,6 +1445,7 @@
               { nombre: 'Glifosato 45% (sal potásica)', hrac: 'Grupo 9 (G)', adventicia: 'Gramíneas y hoja ancha anual/vivaz' }
             ],
             unidad: 'L',
+            dosisMedia: 1.0,
             comprado: 60,
             gastado: 20,
             disponible: 40
@@ -1452,6 +1460,7 @@
               { nombre: 'Tiencarbazona-metil 1%', hrac: 'Grupo 2 (B)', adventicia: 'Avena loca y hierbas dicotiledóneas' }
             ],
             unidad: 'kg',
+            dosisMedia: 0.3,
             comprado: 15,
             gastado: 6,
             disponible: 9
@@ -1829,11 +1838,20 @@
       }
     }
 
+    function updateEntradaUnidadHint() {
+      const unidadEl = document.getElementById('ent-unidad');
+      const labelEl = document.getElementById('ent-dosis-unidad-label');
+      if (unidadEl && labelEl) {
+        labelEl.textContent = unidadEl.value || 'L';
+      }
+    }
+
     function resetFormEntrada() {
       currentEntradaMaterias = [{ nombre: '', hrac: '', adventicia: '' }];
       renderMateriasActivasEntrada();
       const fechaEl = document.getElementById('ent-fecha');
       if (fechaEl) fechaEl.value = new Date().toISOString().split('T')[0];
+      updateEntradaUnidadHint();
     }
 
     function handleRegistrarEntrada(e) {
@@ -1844,9 +1862,15 @@
       const ropo = document.getElementById('ent-ropo').value.trim().toUpperCase();
       const cantidad = roundNum(parseFloat(document.getElementById('ent-cantidad').value), 3);
       const unidad = document.getElementById('ent-unidad').value;
+      const dosisMedia = roundNum(parseFloat(document.getElementById('ent-dosis-media').value), 3);
 
       if (!fecha || !albaran || !nombre || !ropo || isNaN(cantidad) || cantidad <= 0) {
         showToast('Por favor, completa todos los campos obligatorios correctamente.', 'error');
+        return;
+      }
+
+      if (isNaN(dosisMedia) || dosisMedia <= 0) {
+        showToast('Introduce una dosis media válida mayor que 0.', 'error');
         return;
       }
 
@@ -1870,6 +1894,7 @@
         producto.disponible = roundNum(producto.disponible + cantidad, 3);
         producto.materias = materiasValidas;
         producto.unidad = unidad;
+        producto.dosisMedia = dosisMedia;
       } else {
         producto = {
           id: generateId('prod'),
@@ -1877,6 +1902,7 @@
           ropo,
           materias: materiasValidas,
           unidad,
+          dosisMedia,
           comprado: cantidad,
           gastado: 0,
           disponible: cantidad
@@ -1892,7 +1918,7 @@
         productoNombre: producto.nombre,
         unidad: producto.unidad,
         cantidad,
-        detalle: `Albarán: ${albaran} · ROPO: ${ropo} · ${materiasValidas.length} mat. activa(s)`
+        detalle: `Albarán: ${albaran} · ROPO: ${ropo} · Dosis media: ${formatNum(dosisMedia, 3)} ${unidad}/ha · ${materiasValidas.length} mat. activa(s)`
       });
 
       saveToStorage();
@@ -1908,6 +1934,11 @@
       if (existing) {
         document.getElementById('ent-ropo').value = existing.ropo;
         document.getElementById('ent-unidad').value = existing.unidad;
+        updateEntradaUnidadHint();
+        const dosisEl = document.getElementById('ent-dosis-media');
+        if (dosisEl && Number(existing.dosisMedia) > 0) {
+          dosisEl.value = existing.dosisMedia;
+        }
         const mats = getProductMateriasList(existing);
         currentEntradaMaterias = mats.map(m => ({
           nombre: m.nombre || '',
@@ -1952,7 +1983,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-gray-500 text-sm">
+            <td colspan="9" class="px-4 py-8 text-center text-gray-500 text-sm">
               No se encontraron productos que coincidan con los filtros seleccionados.
             </td>
           </tr>
@@ -1970,20 +2001,52 @@
           badge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Disponible</span>`;
         }
 
+        const dosisVal = Number(p.dosisMedia) > 0 ? Number(p.dosisMedia) : 0;
+        const supAplicar = (dosisVal > 0 && p.disponible > 0) ? roundNum(p.disponible / dosisVal, 2) : 0;
+        const supAplicarHTML = dosisVal > 0
+          ? `<span class="font-extrabold text-nhBlue">${formatNum(supAplicar, 2)} ha</span>`
+          : `<span class="text-xs text-gray-400" title="Introduce la dosis media para calcular la superficie">—</span>`;
+
         return `
           <tr class="hover:bg-agro-50/60 transition align-top">
-            <td class="px-4 py-3 font-bold text-gray-900">${p.nombre}</td>
-            <td class="px-4 py-3 font-mono text-xs text-gray-600">${p.ropo}</td>
-            <td class="px-4 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
-            <td class="px-4 py-3 text-right text-gray-700 font-medium">${formatNum(p.comprado, 2)} ${p.unidad}</td>
-            <td class="px-4 py-3 text-right text-gray-700 font-medium">${formatNum(p.gastado, 2)} ${p.unidad}</td>
-            <td class="px-4 py-3 text-right font-extrabold ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
+            <td class="px-3.5 py-3 font-bold text-gray-900">${p.nombre}</td>
+            <td class="px-3.5 py-3 font-mono text-xs text-gray-600">${p.ropo}</td>
+            <td class="px-3.5 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
+            <td class="px-3.5 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
+            <td class="px-3.5 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.gastado, 2)} ${p.unidad}</td>
+            <td class="px-3.5 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
               ${formatNum(p.disponible, 2)} ${p.unidad}
             </td>
-            <td class="px-4 py-3 text-center">${badge}</td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap bg-blue-50/30">
+              <div class="inline-flex items-center justify-end gap-1">
+                <input type="number" step="0.001" min="0" value="${dosisVal > 0 ? dosisVal : ''}" placeholder="0.000"
+                  onchange="updateProductoDosisMedia('${p.id}', this.value)"
+                  aria-label="Dosis media de ${p.nombre}"
+                  class="w-20 text-right rounded-lg border border-gray-300 focus:border-nhBlue focus:outline-none px-2 py-1 text-xs font-bold text-gray-900 bg-white" />
+                <span class="text-[11px] font-semibold text-gray-600">${p.unidad}/ha</span>
+              </div>
+            </td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap bg-blue-50/30">
+              ${supAplicarHTML}
+            </td>
+            <td class="px-3.5 py-3 text-center">${badge}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    function updateProductoDosisMedia(prodId, rawVal) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+      const parsed = parseFloat(rawVal);
+      if (rawVal === '' || isNaN(parsed) || parsed < 0) {
+        prod.dosisMedia = 0;
+      } else {
+        prod.dosisMedia = roundNum(parsed, 3);
+      }
+      saveToStorage();
+      renderExistencias();
+      showToast(`Dosis media de "${prod.nombre}" actualizada a ${formatNum(prod.dosisMedia, 3)} ${prod.unidad}/ha.`, 'info');
     }
 
     function populateSelectors() {
@@ -3263,9 +3326,11 @@
       removeMateriaActivaRow,
       updateMateriaActivaField,
       resetFormEntrada,
+      updateEntradaUnidadHint,
       handleRegistrarEntrada,
       autoFillProductDetails,
       renderExistencias,
+      updateProductoDosisMedia,
       updateSalidaStockInfo,
       handleRegistrarSalidaDirecta,
       handleGuardarParcela,
