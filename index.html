@@ -134,7 +134,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col relative selection:bg-agro-200 selection:text-agro-900">
+<body class="min-h-screen flex flex-col relative selection:bg-agro-200 selection:text-agro-900 overflow-x-clip">
 
   <!-- =======================================================================
        FONDO ILUSTRADO PERSONALIZADO:
@@ -288,7 +288,7 @@
   <!-- =======================================================================
        CABECERA PRINCIPAL Y NAVEGACIÓN (SIN BARRA DE DESPLAZAMIENTO)
   ======================================================================== -->
-  <header class="relative z-10 glass-card border-b border-agro-200 sticky top-0 no-print">
+  <header class="sticky top-0 z-30 glass-card border-b border-agro-200 shadow-md no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <!-- Identidad de la aplicación con el logotipo de PERUJO Explotación Agraria -->
@@ -583,6 +583,7 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre Comercial *</label>
+              <input type="hidden" id="ent-selected-prod-id" value="" />
               <input type="text" id="ent-nombre" list="productos-datalist" onchange="autoFillProductDetails()" required placeholder="Ej: Atlantis Activ" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
               <datalist id="productos-datalist"></datalist>
             </div>
@@ -997,6 +998,7 @@
                 <th class="px-3 py-3 text-right font-bold">Sup. Tratada</th>
                 <th class="px-3 py-3 text-left font-bold">Productos Aplicados (Dosis/ha · Consumo Parcela)</th>
                 <th class="px-3 py-3 text-right font-bold text-emerald-900">Precio Total (s/IVA)</th>
+                <th class="px-3 py-3 text-right font-bold text-nhBlue">Precio / ha (s/IVA)</th>
               </tr>
             </thead>
             <tbody id="informe-parcelas-historial-tbody" class="divide-y divide-gray-100"></tbody>
@@ -2075,6 +2077,8 @@
     function resetFormEntrada() {
       currentEntradaMaterias = [{ nombre: '', hrac: '', adventicia: '' }];
       renderMateriasActivasEntrada();
+      const selectedIdEl = document.getElementById('ent-selected-prod-id');
+      if (selectedIdEl) selectedIdEl.value = '';
       const fechaEl = document.getElementById('ent-fecha');
       if (fechaEl) fechaEl.value = new Date().toISOString().split('T')[0];
       updateEntradaUnidadHint();
@@ -2084,6 +2088,7 @@
       e.preventDefault();
       const fecha = document.getElementById('ent-fecha').value;
       const albaran = document.getElementById('ent-albaran').value.trim();
+      const selectedProdId = (document.getElementById('ent-selected-prod-id')?.value || '').trim();
       const nombre = document.getElementById('ent-nombre').value.trim();
       const ropo = document.getElementById('ent-ropo').value.trim().toUpperCase();
       const cultivo = (document.getElementById('ent-cultivo')?.value || '').trim().slice(0, 30);
@@ -2118,18 +2123,33 @@
         return;
       }
 
-      let producto = appState.productos.find(
-        p => p.nombre.toLowerCase() === nombre.toLowerCase() && p.ropo.toLowerCase() === ropo.toLowerCase()
-      );
+      // Buscar producto existente:
+      // 1) Si seleccionó uno existente en Entrada Producto y no cambió su Nº de Registro ROPO,
+      //    actualizar ese mismo producto aunque haya modificado nombre u otros campos.
+      // 2) En su defecto, buscar coincidencia por mismo Nº de Registro ROPO.
+      let producto = null;
+      if (selectedProdId) {
+        const candidate = appState.productos.find(p => p.id === selectedProdId);
+        if (candidate && (candidate.ropo || '').trim().toUpperCase() === ropo) {
+          producto = candidate;
+        }
+      }
+      if (!producto) {
+        producto = appState.productos.find(
+          p => (p.ropo || '').trim().toUpperCase() === ropo
+        );
+      }
 
       if (producto) {
+        producto.nombre = nombre;
+        producto.ropo = ropo;
+        producto.cultivo = cultivo;
         producto.comprado = roundNum(producto.comprado + cantidad, 3);
         producto.disponible = roundNum(producto.disponible + cantidad, 3);
         producto.materias = materiasValidas;
         producto.unidad = unidad;
         producto.dosisMedia = dosisMedia;
         producto.precioUnitario = precioUnitario;
-        if (cultivo) producto.cultivo = cultivo;
       } else {
         producto = {
           id: generateId('prod'),
@@ -2169,7 +2189,9 @@
     function autoFillProductDetails() {
       const nombreVal = document.getElementById('ent-nombre').value.trim().toLowerCase();
       const existing = appState.productos.find(p => p.nombre.toLowerCase() === nombreVal);
+      const selectedIdEl = document.getElementById('ent-selected-prod-id');
       if (existing) {
+        if (selectedIdEl) selectedIdEl.value = existing.id;
         document.getElementById('ent-ropo').value = existing.ropo;
         document.getElementById('ent-unidad').value = existing.unidad;
         const cultivoEl = document.getElementById('ent-cultivo');
@@ -3679,7 +3701,7 @@
       });
 
       if (rows.length === 0) {
-        histParcTbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 text-sm">No hay tratamientos registrados para el filtro seleccionado.</td></tr>`;
+        histParcTbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-gray-400 text-sm">No hay tratamientos registrados para el filtro seleccionado.</td></tr>`;
         return;
       }
 
@@ -3702,14 +3724,18 @@
           `;
         }).join('');
 
+        const supTratadaParc = Number(r.parc.supTratada) || 0;
+        const precioPorHaParcela = supTratadaParc > 0 ? roundNum(precioTotalParcela / supTratadaParc, 2) : 0;
+
         return `
           <tr class="hover:bg-gray-50 align-top">
             <td class="px-3 py-3 font-medium whitespace-nowrap">${formatDateES(r.fecha)}</td>
             <td class="px-3 py-3 font-bold text-gray-900">${r.parc.numeracion} · ${r.parc.nombre}</td>
             <td class="px-3 py-3 text-xs font-semibold text-agro-800">${r.parc.cultivo}</td>
-            <td class="px-3 py-3 text-right font-bold whitespace-nowrap">${formatNum(r.parc.supTratada, 2)} ha</td>
+            <td class="px-3 py-3 text-right font-bold whitespace-nowrap">${formatNum(supTratadaParc, 2)} ha</td>
             <td class="px-3 py-3">${prodBadges}</td>
             <td class="px-3 py-3 text-right font-extrabold text-emerald-900 whitespace-nowrap">${formatNum(precioTotalParcela, 2)} €</td>
+            <td class="px-3 py-3 text-right font-extrabold text-nhBlue whitespace-nowrap">${formatNum(precioPorHaParcela, 2)} €/ha</td>
           </tr>
         `;
       }).join('');
