@@ -724,6 +724,7 @@
                 <th onclick="toggleExistenciasSort('estado')" class="px-3 py-3 text-center font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Estado">
                   Estado <span id="sort-ex-icon-estado" class="ml-1 text-agro-200/50">↕</span>
                 </th>
+                <th class="px-3 py-3 text-center font-bold whitespace-nowrap">Acción</th>
               </tr>
             </thead>
             <tbody id="existencias-tbody" class="divide-y divide-gray-100"></tbody>
@@ -985,11 +986,21 @@
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-100 text-gray-700 text-xs uppercase">
               <tr>
-                <th class="px-3 py-3 text-left font-bold">Fecha</th>
-                <th class="px-3 py-3 text-left font-bold">Tipo</th>
-                <th class="px-3 py-3 text-left font-bold">Producto</th>
-                <th class="px-3 py-3 text-right font-bold">Cantidad</th>
-                <th class="px-3 py-3 text-left font-bold">Referencia / Parcelas / Detalle</th>
+                <th onclick="toggleHistorialSort('fecha')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-gray-200 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Fecha">
+                  Fecha <span id="sort-hist-icon-fecha" class="ml-1 text-agro-700 font-extrabold">↓</span>
+                </th>
+                <th onclick="toggleHistorialSort('tipo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-gray-200 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Tipo de Movimiento">
+                  Tipo <span id="sort-hist-icon-tipo" class="ml-1 text-gray-400">↕</span>
+                </th>
+                <th onclick="toggleHistorialSort('productoNombre')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-gray-200 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Producto">
+                  Producto <span id="sort-hist-icon-productoNombre" class="ml-1 text-gray-400">↕</span>
+                </th>
+                <th onclick="toggleHistorialSort('cantidad')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-gray-200 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Cantidad">
+                  Cantidad <span id="sort-hist-icon-cantidad" class="ml-1 text-gray-400">↕</span>
+                </th>
+                <th onclick="toggleHistorialSort('detalle')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-gray-200 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Referencia / Detalle">
+                  Referencia / Parcelas / Detalle <span id="sort-hist-icon-detalle" class="ml-1 text-gray-400">↕</span>
+                </th>
                 <th class="px-3 py-3 text-center font-bold">Acción</th>
               </tr>
             </thead>
@@ -1192,6 +1203,10 @@
     // Estado de ordenación del listado de existencias en almacén
     let existenciasSortField = 'nombre';
     let existenciasSortDir = 'asc';
+
+    // Estado de ordenación del historial de movimientos
+    let historialSortField = 'fecha';
+    let historialSortDir = 'desc';
 
     let modalConfirmCallback = null;
 
@@ -2158,7 +2173,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="10" class="px-4 py-8 text-center text-gray-500 text-sm">
+            <td colspan="11" class="px-4 py-8 text-center text-gray-500 text-sm">
               No se encontraron productos que coincidan con los filtros seleccionados.
             </td>
           </tr>
@@ -2212,6 +2227,12 @@
               ${supAplicarHTML}
             </td>
             <td class="px-3 py-3 text-center">${badge}</td>
+            <td class="px-3 py-3 text-center whitespace-nowrap">
+              ${Number(p.disponible) <= 0
+                ? `<button type="button" onclick="deleteProductoAgotado('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition" title="Borrar producto agotado del almacén">Borrar</button>`
+                : `<span class="text-xs text-gray-300 select-none" title="Solo se pueden borrar productos con disponible 0">—</span>`
+              }
+            </td>
           </tr>
         `;
       }).join('');
@@ -2238,6 +2259,28 @@
       saveToStorage();
       renderExistencias();
       showToast(`Dosis media de "${prod.nombre}" actualizada a ${formatNum(prod.dosisMedia, 3)} ${prod.unidad}/ha.`, 'info');
+    }
+
+    function deleteProductoAgotado(prodId) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+      if (Number(prod.disponible) > 0) {
+        showToast('Solo se pueden borrar productos cuyo disponible sea 0.', 'error');
+        return;
+      }
+      openModal(
+        'Borrar Producto Agotado',
+        `¿Seguro que deseas eliminar "${prod.nombre}" (${prod.ropo}) del almacén? Su stock disponible es 0 ${prod.unidad}. Los tratamientos e historial ya registrados se conservarán intactos.`,
+        () => {
+          appState.productos = appState.productos.filter(p => p.id !== prodId);
+          currentTratProductos = currentTratProductos.map(row =>
+            row.productoId === prodId ? { productoId: '', cantidad: '' } : row
+          );
+          saveToStorage();
+          renderAll();
+          showToast(`Producto "${prod.nombre}" eliminado del almacén.`, 'info');
+        }
+      );
     }
 
     function populateSelectors() {
@@ -3257,12 +3300,76 @@
     // =========================================================================
     // 7. HISTORIAL DE MOVIMIENTOS Y ANULACIÓN SEGURA
     // =========================================================================
+    function getSortedHistorial(list) {
+      const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+      const dir = historialSortDir === 'asc' ? 1 : -1;
+      const tipoLabels = {
+        ENTRADA: 'Entrada',
+        SALIDA_TRATAMIENTO: 'Tratamiento',
+        SALIDA_DIRECTA: 'Salida Directa'
+      };
+
+      return [...list].sort((a, b) => {
+        if (historialSortField === 'cantidad') {
+          const diff = (Number(a.cantidad) || 0) - (Number(b.cantidad) || 0);
+          if (diff !== 0) return diff * dir;
+          return (b.fecha || '').localeCompare(a.fecha || '');
+        }
+
+        if (historialSortField === 'tipo') {
+          const valA = tipoLabels[a.tipo] || a.tipo || '';
+          const valB = tipoLabels[b.tipo] || b.tipo || '';
+          const cmp = collator.compare(valA, valB);
+          if (cmp !== 0) return cmp * dir;
+          return (b.fecha || '').localeCompare(a.fecha || '');
+        }
+
+        if (historialSortField === 'fecha') {
+          const cmp = String(a.fecha || '').localeCompare(String(b.fecha || ''));
+          if (cmp !== 0) return cmp * dir;
+          return collator.compare(a.productoNombre || '', b.productoNombre || '');
+        }
+
+        const valA = String(a[historialSortField] ?? '');
+        const valB = String(b[historialSortField] ?? '');
+        const cmp = collator.compare(valA, valB);
+        if (cmp !== 0) return cmp * dir;
+        return (b.fecha || '').localeCompare(a.fecha || '');
+      });
+    }
+
+    function updateHistorialSortUI() {
+      const sortableFields = ['fecha', 'tipo', 'productoNombre', 'cantidad', 'detalle'];
+      sortableFields.forEach(field => {
+        const iconEl = document.getElementById(`sort-hist-icon-${field}`);
+        if (!iconEl) return;
+        if (historialSortField === field) {
+          iconEl.textContent = historialSortDir === 'asc' ? '↑' : '↓';
+          iconEl.className = 'ml-1 text-agro-700 font-extrabold';
+        } else {
+          iconEl.textContent = '↕';
+          iconEl.className = 'ml-1 text-gray-400';
+        }
+      });
+    }
+
+    function toggleHistorialSort(field) {
+      if (historialSortField === field) {
+        historialSortDir = historialSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        historialSortField = field;
+        historialSortDir = (field === 'fecha' || field === 'cantidad') ? 'desc' : 'asc';
+      }
+      renderHistorial();
+    }
+
     function renderHistorial() {
       const tbody = document.getElementById('historial-tbody');
       if (!tbody) return;
+      updateHistorialSortUI();
       const tipoFilter = document.getElementById('hist-tipo-filter')?.value || 'ALL';
 
-      const filtered = appState.movimientos.filter(m => tipoFilter === 'ALL' || m.tipo === tipoFilter);
+      const filtered = getSortedHistorial(appState.movimientos.filter(m => tipoFilter === 'ALL' || m.tipo === tipoFilter));
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 text-sm">No hay movimientos registrados con ese filtro.</td></tr>`;
@@ -3600,6 +3707,7 @@
       setExistenciasSortFromSelect,
       updateProductoCultivo,
       updateProductoDosisMedia,
+      deleteProductoAgotado,
       updateSalidaStockInfo,
       handleRegistrarSalidaDirecta,
       handleGuardarParcela,
@@ -3625,6 +3733,7 @@
       handleRegistrarTratamiento,
       renderInformes,
       renderHistorial,
+      toggleHistorialSort,
       anularMovimiento,
       saveMetaExplotacion,
       exportCuadernoExcel,
