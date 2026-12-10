@@ -333,9 +333,9 @@
 
         <!-- Controles de Copia de Seguridad (JSON), Restaurar y Borrado Selectivo -->
         <div class="flex flex-wrap items-center gap-2">
-          <span id="save-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-agro-100 text-agro-800">
-            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-            Guardado automático
+          <span id="save-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+            <span id="save-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="save-status-text">Conectando nube...</span>
           </span>
           <button type="button" onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 shadow-sm transition flex items-center gap-1.5" title="Descargar copia de seguridad de todos los datos">
             <svg class="w-4 h-4 text-nhBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1028,8 +1028,8 @@
   ======================================================================== -->
   <footer class="relative z-10 glass-card border-t border-agro-200 mt-10 py-4 px-4 text-center text-xs text-gray-600 no-print">
     <p>
-      <strong>Explotación Agraria</strong> · Sistema local de trazabilidad fitosanitaria y Cuaderno de Campo.
-      Los datos se guardan automáticamente en este navegador. Recuerda descargar una <strong>Copia de Seguridad</strong> periódicamente.
+      <strong>Explotación Agraria</strong> · Sistema sincronizado en tiempo real con Firebase Realtime Database para trazabilidad fitosanitaria y Cuaderno de Campo.
+      Los datos se guardan automáticamente en la nube y con respaldo local. Recuerda descargar una <strong>Copia de Seguridad</strong> periódicamente.
     </p>
   </footer>
 
@@ -1056,9 +1056,40 @@
   <!-- =======================================================================
        LÓGICA DE LA APLICACIÓN (JAVASCRIPT)
   ======================================================================== -->
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-analytics.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-database.js";
+
+    // Configuración de Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyC7cLWWXFaSpRVvnCnmItYLVm2tLT3zQaE",
+      authDomain: "fitosanitarios-e748c.firebaseapp.com",
+      databaseURL: "https://fitosanitarios-e748c-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "fitosanitarios-e748c",
+      storageBucket: "fitosanitarios-e748c.firebasestorage.app",
+      messagingSenderId: "497425877545",
+      appId: "1:497425877545:web:327791c72940e3e61aaa38",
+      measurementId: "G-K55XSZ6W5W"
+    };
+
+    // Inicializar Firebase y Realtime Database
+    const app = initializeApp(firebaseConfig);
+    let analytics = null;
+    try {
+      analytics = getAnalytics(app);
+    } catch (e) {
+      console.warn("Analytics no disponible en este entorno:", e);
+    }
+    const db = getDatabase(app);
+    const DB_ROOT_PATH = 'explotacion_agraria/datos_principales';
+    const dbRef = ref(db, DB_ROOT_PATH);
+
     const STORAGE_KEY = 'agro_fito_explotacion_v1';
     const DEFAULT_EQUIPO_MAQUINARIA = 'Pulverizador BRUN – 265000588573';
+
+    let isInitialCloudSyncDone = false;
+    let isSavingToCloud = false;
 
     let appState = {
       meta: {
@@ -1093,6 +1124,173 @@
     let modalConfirmCallback = null;
 
     // =========================================================================
+    // NORMALIZACIÓN Y SINCRONIZACIÓN CON FIREBASE REALTIME DATABASE
+    // =========================================================================
+    function normalizeArrayFromFirebase(val) {
+      if (!val) return [];
+      if (Array.isArray(val)) return val.filter(item => item !== null && item !== undefined);
+      if (typeof val === 'object') {
+        return Object.keys(val)
+          .sort((a, b) => Number(a) - Number(b))
+          .map(k => val[k])
+          .filter(item => item !== null && item !== undefined);
+      }
+      return [];
+    }
+
+    function normalizeStateData(raw) {
+      const data = raw || {};
+      const productos = normalizeArrayFromFirebase(data.productos).map(p => ({
+        ...p,
+        materias: normalizeArrayFromFirebase(p.materias)
+      }));
+      const parcelas = normalizeArrayFromFirebase(data.parcelas);
+      const tratamientos = normalizeArrayFromFirebase(data.tratamientos).map(t => ({
+        ...t,
+        parcelas: normalizeArrayFromFirebase(t.parcelas),
+        productos: normalizeArrayFromFirebase(t.productos).map(pr => ({
+          ...pr,
+          materias: normalizeArrayFromFirebase(pr.materias)
+        }))
+      }));
+      const movimientos = normalizeArrayFromFirebase(data.movimientos);
+
+      return {
+        meta: {
+          titular: data.meta?.titular || 'Jorge Navarro Perujo',
+          nif: data.meta?.nif || '72792066X',
+          rea: data.meta?.rea || 'ES170000048207',
+          siex: data.meta?.siex || 'ES000001469271',
+          campana: data.meta?.campana || '2026/2027',
+          equipoHabitual: data.meta?.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA
+        },
+        productos,
+        parcelas,
+        tratamientos,
+        movimientos
+      };
+    }
+
+    // Limpia valores undefined antes de enviar a Firebase Realtime Database
+    function sanitizeForFirebase(obj) {
+      return JSON.parse(JSON.stringify(obj, (key, value) => (value === undefined ? null : value)));
+    }
+
+    function updateSyncBadge(status) {
+      const badge = document.getElementById('save-status-badge');
+      const dot = document.getElementById('save-status-dot');
+      const text = document.getElementById('save-status-text');
+      if (!badge || !dot || !text) return;
+
+      if (status === 'synced') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-agro-100 text-agro-800';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600 animate-pulse';
+        text.textContent = 'Sincronizado en tiempo real';
+      } else if (status === 'saving') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-nhBlue';
+        dot.className = 'w-2 h-2 rounded-full bg-nhBlue animate-ping';
+        text.textContent = 'Guardando en nube...';
+      } else if (status === 'error') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800';
+        dot.className = 'w-2 h-2 rounded-full bg-caseRed';
+        text.textContent = 'Error de permisos / red';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        text.textContent = 'Conectando nube...';
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('No se pudo actualizar la caché local:', err);
+      }
+    }
+
+    function saveToStorage() {
+      saveLocalCache();
+      isSavingToCloud = true;
+      updateSyncBadge('saving');
+
+      const payload = sanitizeForFirebase(appState);
+      set(dbRef, payload)
+        .then(() => {
+          isSavingToCloud = false;
+          updateSyncBadge('synced');
+        })
+        .catch((err) => {
+          isSavingToCloud = false;
+          console.error('Error guardando en Firebase Realtime Database:', err);
+          updateSyncBadge('error');
+          if (err && (err.code === 'PERMISSION_DENIED' || String(err.message).includes('permission_denied'))) {
+            showToast('Permiso denegado en Firebase Realtime Database. Revisa las reglas de seguridad.', 'error');
+          } else {
+            showToast('No se pudo sincronizar con la nube. Los datos siguen guardados localmente.', 'error');
+          }
+        });
+    }
+
+    function loadLocalCacheOnly() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appState = normalizeStateData(JSON.parse(raw));
+          return true;
+        }
+      } catch (err) {
+        console.error('Error leyendo caché local:', err);
+      }
+      return false;
+    }
+
+    function initRealtimeDatabaseSync() {
+      // Cargar primero caché local si existe para respuesta instantánea mientras conecta Firebase
+      const hasLocalData = loadLocalCacheOnly();
+      if (!hasLocalData) {
+        seedInitialDemoData(false);
+      }
+
+      onValue(
+        dbRef,
+        (snapshot) => {
+          const cloudData = snapshot.val();
+
+          if (cloudData) {
+            appState = normalizeStateData(cloudData);
+            saveLocalCache();
+            isInitialCloudSyncDone = true;
+            updateSyncBadge('synced');
+
+            // Mantener equipo habitual en el formulario si no ha sido modificado
+            const tratEquipo = document.getElementById('trat-equipo');
+            if (tratEquipo && !tratEquipo.dataset.userEdited) {
+              tratEquipo.value = appState.meta.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA;
+            }
+
+            renderAll();
+          } else {
+            // Base de datos remota vacía en la primera conexión: subir datos iniciales (locales o de demostración)
+            if (!isInitialCloudSyncDone) {
+              isInitialCloudSyncDone = true;
+              saveToStorage();
+              renderAll();
+            }
+          }
+        },
+        (error) => {
+          console.error('Error en suscripción en tiempo real de Firebase:', error);
+          updateSyncBadge('error');
+          if (error && (error.code === 'PERMISSION_DENIED' || String(error.message).includes('permission_denied'))) {
+            showToast('Firebase rechazó la lectura por reglas de seguridad (PERMISSION_DENIED).', 'error');
+          } else {
+            showToast('Error de conexión con Firebase Realtime Database.', 'error');
+          }
+        }
+      );
+    }
+
     // UTILIDADES GENERALES
     // =========================================================================
     function generateId(prefix = 'id') {
@@ -1216,46 +1414,9 @@
     }
 
     // =========================================================================
-    // PERSISTENCIA LOCALSTORAGE Y COPIAS DE SEGURIDAD JSON
+    // DATOS INICIALES DE DEMOSTRACIÓN Y COPIAS DE SEGURIDAD JSON
     // =========================================================================
-    function saveToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        console.error('Error guardando en localStorage:', err);
-        showToast('Error al guardar en el almacenamiento local del navegador.', 'error');
-      }
-    }
-
-    function loadFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState = {
-            meta: {
-              titular: parsed.meta?.titular || 'Jorge Navarro Perujo',
-              nif: parsed.meta?.nif || '72792066X',
-              rea: parsed.meta?.rea || 'ES170000048207',
-              siex: parsed.meta?.siex || 'ES000001469271',
-              campana: parsed.meta?.campana || '2026/2027',
-              equipoHabitual: parsed.meta?.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA
-            },
-            productos: Array.isArray(parsed.productos) ? parsed.productos : [],
-            parcelas: Array.isArray(parsed.parcelas) ? parsed.parcelas : [],
-            tratamientos: Array.isArray(parsed.tratamientos) ? parsed.tratamientos : [],
-            movimientos: Array.isArray(parsed.movimientos) ? parsed.movimientos : []
-          };
-        } else {
-          seedInitialDemoData();
-        }
-      } catch (err) {
-        console.error('Error leyendo localStorage:', err);
-        seedInitialDemoData();
-      }
-    }
-
-    function seedInitialDemoData() {
+    function seedInitialDemoData(shouldSave = true) {
       const prod1Id = generateId('prod');
       const prod2Id = generateId('prod');
 
@@ -1454,7 +1615,7 @@
           }
         ]
       };
-      saveToStorage();
+      if (shouldSave) saveToStorage();
     }
 
     function exportBackupJSON() {
@@ -3067,8 +3228,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadFromStorage();
-
       const today = new Date().toISOString().split('T')[0];
       const entFecha = document.getElementById('ent-fecha');
       const salFecha = document.getElementById('sal-fecha');
@@ -3078,13 +3237,64 @@
       if (entFecha) entFecha.value = today;
       if (salFecha) salFecha.value = today;
       if (tratFecha) tratFecha.value = today;
-      if (tratEquipo) tratEquipo.value = appState.meta.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA;
+      if (tratEquipo) {
+        tratEquipo.value = appState.meta.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA;
+        tratEquipo.addEventListener('input', () => {
+          tratEquipo.dataset.userEdited = 'true';
+        });
+      }
+
+      // Iniciar sincronización en tiempo real con Firebase Realtime Database
+      initRealtimeDatabaseSync();
 
       renderMateriasActivasEntrada();
       renderAll();
       // Iniciar directamente en la pestaña Existencias Almacén
       switchTab('existencias');
     });
+
+    // Exponer funciones al ámbito global window para compatibilidad con eventos HTML inline
+    Object.assign(window, {
+      switchTab,
+      exportBackupJSON,
+      importBackupJSON,
+      confirmarBorradoSelectivo,
+      addMateriaActivaRow,
+      removeMateriaActivaRow,
+      updateMateriaActivaField,
+      resetFormEntrada,
+      handleRegistrarEntrada,
+      autoFillProductDetails,
+      renderExistencias,
+      updateSalidaStockInfo,
+      handleRegistrarSalidaDirecta,
+      handleGuardarParcela,
+      editParcela,
+      cancelEditParcela,
+      deleteParcela,
+      toggleParcelasSort,
+      setParcelasSortFromSelect,
+      handleImportParcelasExcel,
+      exportParcelasExcel,
+      exportParcelasPDF,
+      fijarEquipoMaquinaria,
+      addParcelaToTratamiento,
+      removeParcelaFromTratamiento,
+      updateParcelaTratadaSup,
+      addProductoRowToTratamiento,
+      removeProductoRowFromTratamiento,
+      updateTratProductoField,
+      resetTratamientoForm,
+      handleRegistrarTratamiento,
+      renderInformes,
+      renderHistorial,
+      anularMovimiento,
+      saveMetaExplotacion,
+      exportCuadernoExcel,
+      exportCuadernoPDF,
+      closeModal
+    });
+  
   </script>
 </body>
 </html>
