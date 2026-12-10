@@ -591,6 +591,10 @@
               <input type="text" id="ent-ropo" required placeholder="Ej: ES-01128 o 25410" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white uppercase" />
             </div>
             <div>
+              <label class="block text-xs font-bold text-agro-800 uppercase mb-1">Cultivo (máx. 30 car.)</label>
+              <input type="text" id="ent-cultivo" maxlength="30" placeholder="Ej: Trigo Blando / Cebada" class="w-full rounded-xl border border-agro-300 px-3.5 py-2 text-sm bg-agro-50/40 font-medium text-gray-900" />
+            </div>
+            <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Cantidad Adquirida *</label>
               <input type="number" step="0.001" min="0.001" id="ent-cantidad" required placeholder="Ej: 20.00" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
             </div>
@@ -661,15 +665,16 @@
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-800 text-white text-xs uppercase">
               <tr>
-                <th class="px-3.5 py-3 text-left font-bold">Nombre Comercial</th>
-                <th class="px-3.5 py-3 text-left font-bold">Nº Reg. ROPO</th>
-                <th class="px-3.5 py-3 text-left font-bold">Materias Activas · Grupo HRAC · Adventicia</th>
-                <th class="px-3.5 py-3 text-right font-bold">Comprado</th>
-                <th class="px-3.5 py-3 text-right font-bold">Gastado</th>
-                <th class="px-3.5 py-3 text-right font-bold">Disponible</th>
-                <th class="px-3.5 py-3 text-right font-bold bg-agro-900/60" title="Editable directamente en la tabla">Dosis Media</th>
-                <th class="px-3.5 py-3 text-right font-bold bg-agro-900/60" title="Cálculo automático: Disponible / Dosis Media">Sup. a Aplicar</th>
-                <th class="px-3.5 py-3 text-center font-bold">Estado</th>
+                <th class="px-3 py-3 text-left font-bold">Nombre Comercial</th>
+                <th class="px-3 py-3 text-left font-bold">Nº Reg. ROPO</th>
+                <th class="px-3 py-3 text-left font-bold">Cultivo</th>
+                <th class="px-3 py-3 text-left font-bold">Materias Activas · Grupo HRAC · Adventicia</th>
+                <th class="px-3 py-3 text-right font-bold">Comprado</th>
+                <th class="px-3 py-3 text-right font-bold">Gastado</th>
+                <th class="px-3 py-3 text-right font-bold">Disponible</th>
+                <th class="px-3 py-3 text-right font-bold bg-agro-900/60" title="Editable directamente en la tabla">Dosis Media</th>
+                <th class="px-3 py-3 text-right font-bold bg-agro-900/60" title="Cálculo automático: Disponible / Dosis Media">Sup. a Aplicar</th>
+                <th class="px-3 py-3 text-center font-bold">Estado</th>
               </tr>
             </thead>
             <tbody id="existencias-tbody" class="divide-y divide-gray-100"></tbody>
@@ -712,19 +717,27 @@
             </div>
           </div>
 
-          <!-- Paso 1: Selección de Parcelas en la misma carga -->
+          <!-- Paso 1: Selección Múltiple de Parcelas en la misma carga -->
           <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 class="text-xs sm:text-sm font-extrabold text-nhBlue uppercase">1. Parcelas Tratadas en esta Carga</h3>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-extrabold text-nhBlue uppercase">1. Parcelas Tratadas en esta Carga (Selección Múltiple)</h3>
+                <p class="text-xs text-gray-600">Marca varias parcelas a la vez desde el listado o selecciona todas las filtradas con un clic.</p>
+              </div>
               <div class="flex flex-wrap items-center gap-2">
-                <select id="trat-parcela-selector" class="rounded-xl border border-gray-300 px-3 py-1.5 text-sm bg-white min-w-[240px]">
-                  <option value="">-- Seleccionar parcela --</option>
-                </select>
-                <button type="button" onclick="addParcelaToTratamiento()" class="px-3.5 py-1.5 rounded-xl bg-nhBlue hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition">
-                  + Añadir Parcela
+                <input type="text" id="trat-parcela-search" oninput="renderTratamientoParcelaMultiSelector()" placeholder="🔍 Filtrar por ID, nombre, municipio o cultivo..."
+                  class="rounded-xl border border-gray-300 px-3 py-1.5 text-xs sm:text-sm bg-white min-w-[220px]" />
+                <button type="button" onclick="selectAllFilteredParcelasTratamiento()" class="px-3 py-1.5 rounded-xl bg-nhBlue hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition">
+                  ✓ Seleccionar Todas
+                </button>
+                <button type="button" onclick="clearAllParcelasTratamiento()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-semibold transition">
+                  Limpiar Selección
                 </button>
               </div>
             </div>
+
+            <!-- Listado multi-selección de parcelas con casillas de verificación -->
+            <div id="trat-parcelas-multiselect-list" class="max-h-52 overflow-y-auto rounded-xl border border-blue-200 bg-white divide-y divide-gray-100 shadow-2xs"></div>
 
             <div class="overflow-x-auto rounded-xl border border-blue-200 bg-white">
               <table class="min-w-full divide-y divide-gray-200 text-sm">
@@ -1148,6 +1161,7 @@
       const data = raw || {};
       const productos = normalizeArrayFromFirebase(data.productos).map(p => ({
         ...p,
+        cultivo: p.cultivo ? String(p.cultivo).trim().slice(0, 30) : '',
         dosisMedia: (p.dosisMedia !== undefined && p.dosisMedia !== null && !isNaN(Number(p.dosisMedia))) ? Number(p.dosisMedia) : 0,
         materias: normalizeArrayFromFirebase(p.materias)
       }));
@@ -1441,6 +1455,7 @@
             id: prod1Id,
             nombre: 'Roundup Ultimate',
             ropo: 'ES-00452',
+            cultivo: 'Barbecho / Pre-siembra',
             materias: [
               { nombre: 'Glifosato 45% (sal potásica)', hrac: 'Grupo 9 (G)', adventicia: 'Gramíneas y hoja ancha anual/vivaz' }
             ],
@@ -1454,6 +1469,7 @@
             id: prod2Id,
             nombre: 'Atlantis Activ',
             ropo: 'ES-01128',
+            cultivo: 'Trigo Blando',
             materias: [
               { nombre: 'Mesosulfurón-metil 3%', hrac: 'Grupo 2 (B)', adventicia: 'Vallico (Lolium) y bromo' },
               { nombre: 'Iodosulfurón-metil-sodio 0,6%', hrac: 'Grupo 2 (B)', adventicia: 'Amapola y malas hierbas de hoja ancha' },
@@ -1860,6 +1876,7 @@
       const albaran = document.getElementById('ent-albaran').value.trim();
       const nombre = document.getElementById('ent-nombre').value.trim();
       const ropo = document.getElementById('ent-ropo').value.trim().toUpperCase();
+      const cultivo = (document.getElementById('ent-cultivo')?.value || '').trim().slice(0, 30);
       const cantidad = roundNum(parseFloat(document.getElementById('ent-cantidad').value), 3);
       const unidad = document.getElementById('ent-unidad').value;
       const dosisMedia = roundNum(parseFloat(document.getElementById('ent-dosis-media').value), 3);
@@ -1895,11 +1912,13 @@
         producto.materias = materiasValidas;
         producto.unidad = unidad;
         producto.dosisMedia = dosisMedia;
+        if (cultivo) producto.cultivo = cultivo;
       } else {
         producto = {
           id: generateId('prod'),
           nombre,
           ropo,
+          cultivo,
           materias: materiasValidas,
           unidad,
           dosisMedia,
@@ -1910,6 +1929,7 @@
         appState.productos.push(producto);
       }
 
+      const cultivoDetalle = cultivo ? ` · Cultivo: ${cultivo}` : '';
       appState.movimientos.unshift({
         id: generateId('mov'),
         fecha,
@@ -1918,7 +1938,7 @@
         productoNombre: producto.nombre,
         unidad: producto.unidad,
         cantidad,
-        detalle: `Albarán: ${albaran} · ROPO: ${ropo} · Dosis media: ${formatNum(dosisMedia, 3)} ${unidad}/ha · ${materiasValidas.length} mat. activa(s)`
+        detalle: `Albarán: ${albaran} · ROPO: ${ropo}${cultivoDetalle} · Dosis media: ${formatNum(dosisMedia, 3)} ${unidad}/ha · ${materiasValidas.length} mat. activa(s)`
       });
 
       saveToStorage();
@@ -1934,6 +1954,8 @@
       if (existing) {
         document.getElementById('ent-ropo').value = existing.ropo;
         document.getElementById('ent-unidad').value = existing.unidad;
+        const cultivoEl = document.getElementById('ent-cultivo');
+        if (cultivoEl) cultivoEl.value = existing.cultivo || '';
         updateEntradaUnidadHint();
         const dosisEl = document.getElementById('ent-dosis-media');
         if (dosisEl && Number(existing.dosisMedia) > 0) {
@@ -1961,9 +1983,11 @@
 
       const filtered = appState.productos.filter(p => {
         const materiasTxt = formatProductMateriasText(p).toLowerCase();
+        const cultivoTxt = (p.cultivo || '').toLowerCase();
         const matchesQuery =
           p.nombre.toLowerCase().includes(query) ||
           p.ropo.toLowerCase().includes(query) ||
+          cultivoTxt.includes(query) ||
           materiasTxt.includes(query);
 
         if (!matchesQuery) return false;
@@ -1983,7 +2007,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="px-4 py-8 text-center text-gray-500 text-sm">
+            <td colspan="10" class="px-4 py-8 text-center text-gray-500 text-sm">
               No se encontraron productos que coincidan con los filtros seleccionados.
             </td>
           </tr>
@@ -2006,18 +2030,25 @@
         const supAplicarHTML = dosisVal > 0
           ? `<span class="font-extrabold text-nhBlue">${formatNum(supAplicar, 2)} ha</span>`
           : `<span class="text-xs text-gray-400" title="Introduce la dosis media para calcular la superficie">—</span>`;
+        const safeCultivoVal = (p.cultivo || '').replace(/"/g, '&quot;');
 
         return `
           <tr class="hover:bg-agro-50/60 transition align-top">
-            <td class="px-3.5 py-3 font-bold text-gray-900">${p.nombre}</td>
-            <td class="px-3.5 py-3 font-mono text-xs text-gray-600">${p.ropo}</td>
-            <td class="px-3.5 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
-            <td class="px-3.5 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
-            <td class="px-3.5 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.gastado, 2)} ${p.unidad}</td>
-            <td class="px-3.5 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
+            <td class="px-3 py-3 font-bold text-gray-900">${p.nombre}</td>
+            <td class="px-3 py-3 font-mono text-xs text-gray-600">${p.ropo}</td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <input type="text" maxlength="30" value="${safeCultivoVal}" placeholder="Sin asignar"
+                onchange="updateProductoCultivo('${p.id}', this.value)"
+                aria-label="Cultivo de ${p.nombre}"
+                class="w-36 rounded-lg border border-gray-200 hover:border-agro-300 focus:border-agro-600 focus:outline-none px-2 py-1 text-xs font-semibold text-agro-900 bg-agro-50/40" />
+            </td>
+            <td class="px-3 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
+            <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
+            <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.gastado, 2)} ${p.unidad}</td>
+            <td class="px-3 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
               ${formatNum(p.disponible, 2)} ${p.unidad}
             </td>
-            <td class="px-3.5 py-3 text-right whitespace-nowrap bg-blue-50/30">
+            <td class="px-3 py-3 text-right whitespace-nowrap bg-blue-50/30">
               <div class="inline-flex items-center justify-end gap-1">
                 <input type="number" step="0.001" min="0" value="${dosisVal > 0 ? dosisVal : ''}" placeholder="0.000"
                   onchange="updateProductoDosisMedia('${p.id}', this.value)"
@@ -2026,13 +2057,22 @@
                 <span class="text-[11px] font-semibold text-gray-600">${p.unidad}/ha</span>
               </div>
             </td>
-            <td class="px-3.5 py-3 text-right whitespace-nowrap bg-blue-50/30">
+            <td class="px-3 py-3 text-right whitespace-nowrap bg-blue-50/30">
               ${supAplicarHTML}
             </td>
-            <td class="px-3.5 py-3 text-center">${badge}</td>
+            <td class="px-3 py-3 text-center">${badge}</td>
           </tr>
         `;
       }).join('');
+    }
+
+    function updateProductoCultivo(prodId, rawVal) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+      prod.cultivo = String(rawVal || '').trim().slice(0, 30);
+      saveToStorage();
+      renderExistencias();
+      showToast(`Cultivo de "${prod.nombre}" actualizado${prod.cultivo ? `: ${prod.cultivo}` : ' (vacío)'}.`, 'info');
     }
 
     function updateProductoDosisMedia(prodId, rawVal) {
@@ -2063,11 +2103,7 @@
         salSelect.value = prevSal;
       }
 
-      const tratParcSel = document.getElementById('trat-parcela-selector');
-      if (tratParcSel) {
-        tratParcSel.innerHTML = `<option value="">-- Seleccionar parcela --</option>` +
-          appState.parcelas.map(p => `<option value="${p.id}">${p.numeracion} · ${p.nombre} [Pol ${p.poligono}/Parc ${p.parcela}/Rec ${p.recinto || '1'}] (${p.cultivo} · ${formatNum(p.superficie, 2)} ha)</option>`).join('');
-      }
+      renderTratamientoParcelaMultiSelector();
 
       const infParcSel = document.getElementById('informe-parcela-filter');
       if (infParcSel) {
@@ -2570,25 +2606,102 @@
       showToast(`Equipo habitual fijado: "${val}"`, 'success');
     }
 
-    function addParcelaToTratamiento() {
-      const sel = document.getElementById('trat-parcela-selector');
-      const parcId = sel.value;
-      if (!parcId) {
-        showToast('Selecciona una parcela de la lista.', 'error');
-        return;
-      }
-      if (currentTratParcelas.some(item => item.parcelaId === parcId)) {
-        showToast('Esa parcela ya está añadida en esta carga.', 'info');
-        return;
-      }
-      const parc = appState.parcelas.find(p => p.id === parcId);
-      if (!parc) return;
+    function getFilteredParcelasForTratamiento() {
+      const q = (document.getElementById('trat-parcela-search')?.value || '').trim().toLowerCase();
+      const sorted = getSortedParcelas();
+      if (!q) return sorted;
+      return sorted.filter(p =>
+        (p.numeracion || '').toLowerCase().includes(q) ||
+        (p.nombre || '').toLowerCase().includes(q) ||
+        (p.municipio || '').toLowerCase().includes(q) ||
+        (p.paraje || '').toLowerCase().includes(q) ||
+        (p.cultivo || '').toLowerCase().includes(q) ||
+        `${p.poligono}/${p.parcela}`.toLowerCase().includes(q)
+      );
+    }
 
-      currentTratParcelas.push({
-        parcelaId: parc.id,
-        supTratada: parc.superficie
+    function renderTratamientoParcelaMultiSelector() {
+      const container = document.getElementById('trat-parcelas-multiselect-list');
+      if (!container) return;
+
+      if (appState.parcelas.length === 0) {
+        container.innerHTML = `<div class="px-4 py-4 text-center text-xs text-gray-500">No hay parcelas registradas en la explotación. Añádelas primero en la pestaña Parcelas SIGPAC.</div>`;
+        return;
+      }
+
+      const filtered = getFilteredParcelasForTratamiento();
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="px-4 py-4 text-center text-xs text-gray-500">No hay parcelas que coincidan con el filtro de búsqueda.</div>`;
+        return;
+      }
+
+      const selectedIds = new Set(currentTratParcelas.map(item => item.parcelaId));
+      container.innerHTML = filtered.map(p => {
+        const isChecked = selectedIds.has(p.id);
+        return `
+          <label class="flex items-center justify-between gap-3 px-3.5 py-2 cursor-pointer transition ${isChecked ? 'bg-blue-50/90 hover:bg-blue-100/70' : 'hover:bg-gray-50'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${isChecked ? 'checked' : ''}
+                onchange="toggleParcelaInTratamiento('${p.id}', this.checked)"
+                class="w-4 h-4 rounded border-gray-300 text-nhBlue focus:ring-nhBlue cursor-pointer shrink-0" />
+              <div class="text-xs sm:text-sm truncate">
+                <span class="font-bold text-nhBlue">${p.numeracion}</span>
+                <span class="font-bold text-gray-900"> · ${p.nombre}</span>
+                <span class="text-xs text-gray-500 ml-1">[${p.municipio} · Pol ${p.poligono}/Parc ${p.parcela}/Rec ${p.recinto || '1'}]</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-agro-100 text-agro-900">${p.cultivo}</span>
+              <span class="font-extrabold text-xs text-gray-800 w-16 text-right">${formatNum(p.superficie, 2)} ha</span>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleParcelaInTratamiento(parcId, isSelected) {
+      const exists = currentTratParcelas.some(item => item.parcelaId === parcId);
+      if (isSelected && !exists) {
+        const parc = appState.parcelas.find(p => p.id === parcId);
+        if (!parc) return;
+        currentTratParcelas.push({
+          parcelaId: parc.id,
+          supTratada: parc.superficie
+        });
+      } else if (!isSelected && exists) {
+        currentTratParcelas = currentTratParcelas.filter(item => item.parcelaId !== parcId);
+      }
+      renderTratamientoBuilders();
+    }
+
+    function selectAllFilteredParcelasTratamiento() {
+      const filtered = getFilteredParcelasForTratamiento();
+      if (filtered.length === 0) {
+        showToast('No hay parcelas disponibles para seleccionar.', 'info');
+        return;
+      }
+      const existingIds = new Set(currentTratParcelas.map(item => item.parcelaId));
+      let addedCount = 0;
+      filtered.forEach(p => {
+        if (!existingIds.has(p.id)) {
+          currentTratParcelas.push({
+            parcelaId: p.id,
+            supTratada: p.superficie
+          });
+          addedCount++;
+        }
       });
-      sel.value = '';
+      renderTratamientoBuilders();
+      if (addedCount > 0) {
+        showToast(`${addedCount} parcela(s) añadida(s) al tratamiento.`, 'success');
+      } else {
+        showToast('Todas las parcelas visibles ya estaban seleccionadas.', 'info');
+      }
+    }
+
+    function clearAllParcelasTratamiento() {
+      if (currentTratParcelas.length === 0) return;
+      currentTratParcelas = [];
       renderTratamientoBuilders();
     }
 
@@ -2663,13 +2776,15 @@
     }
 
     function renderTratamientoBuilders() {
+      currentTratParcelas = currentTratParcelas.filter(item => appState.parcelas.some(p => p.id === item.parcelaId));
+      renderTratamientoParcelaMultiSelector();
       const parcTbody = document.getElementById('trat-parcelas-tbody');
       if (parcTbody) {
         if (currentTratParcelas.length === 0) {
           parcTbody.innerHTML = `
             <tr>
               <td colspan="6" class="px-4 py-6 text-center text-gray-400 text-xs">
-                Aún no has añadido parcelas a esta carga. Selecciona una parcela arriba y pulsa "+ Añadir Parcela".
+                Aún no has seleccionado parcelas para esta carga. Marca una o varias casillas en el listado superior.
               </td>
             </tr>
           `;
@@ -3330,6 +3445,7 @@
       handleRegistrarEntrada,
       autoFillProductDetails,
       renderExistencias,
+      updateProductoCultivo,
       updateProductoDosisMedia,
       updateSalidaStockInfo,
       handleRegistrarSalidaDirecta,
@@ -3343,7 +3459,10 @@
       exportParcelasExcel,
       exportParcelasPDF,
       fijarEquipoMaquinaria,
-      addParcelaToTratamiento,
+      renderTratamientoParcelaMultiSelector,
+      toggleParcelaInTratamiento,
+      selectAllFilteredParcelasTratamiento,
+      clearAllParcelasTratamiento,
       removeParcelaFromTratamiento,
       updateParcelaTratadaSup,
       addProductoRowToTratamiento,
