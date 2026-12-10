@@ -649,9 +649,38 @@
             <p class="text-xs sm:text-sm text-gray-600">Consulta el inventario actualizado de fitosanitarios comprados, gastados y disponibles.</p>
           </div>
 
-          <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="https://servicio.mapa.gob.es/regfiweb#" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-nhBlue hover:bg-blue-900 text-white text-xs font-bold shadow-sm transition">
+              🌐 Consultar Web Oficial ROPO
+            </a>
+            <div class="inline-flex items-center gap-1.5 bg-agro-50 border border-agro-200 rounded-xl px-2.5 py-1.5">
+              <label for="sort-existencias-select" class="text-[11px] font-bold text-agro-900 uppercase">Ordenar:</label>
+              <select id="sort-existencias-select" onchange="setExistenciasSortFromSelect(this.value)" class="bg-transparent text-xs font-semibold text-gray-800 focus:outline-none cursor-pointer">
+                <option value="nombre-asc">Nombre Comercial (A → Z ↑)</option>
+                <option value="nombre-desc">Nombre Comercial (Z → A ↓)</option>
+                <option value="ropo-asc">Nº Reg. ROPO (Ascendente ↑)</option>
+                <option value="ropo-desc">Nº Reg. ROPO (Descendente ↓)</option>
+                <option value="cultivo-asc">Cultivo (A → Z ↑)</option>
+                <option value="cultivo-desc">Cultivo (Z → A ↓)</option>
+                <option value="materias-asc">Materias Activas (A → Z ↑)</option>
+                <option value="materias-desc">Materias Activas (Z → A ↓)</option>
+                <option value="comprado-desc">Comprado (Mayor a Menor ↓)</option>
+                <option value="comprado-asc">Comprado (Menor a Mayor ↑)</option>
+                <option value="gastado-desc">Gastado (Mayor a Menor ↓)</option>
+                <option value="gastado-asc">Gastado (Menor a Mayor ↑)</option>
+                <option value="disponible-desc">Disponible (Mayor a Menor ↓)</option>
+                <option value="disponible-asc">Disponible (Menor a Mayor ↑)</option>
+                <option value="dosisMedia-desc">Dosis Media (Mayor a Menor ↓)</option>
+                <option value="dosisMedia-asc">Dosis Media (Menor a Mayor ↑)</option>
+                <option value="supAplicar-desc">Sup. a Aplicar (Mayor a Menor ↓)</option>
+                <option value="supAplicar-asc">Sup. a Aplicar (Menor a Mayor ↑)</option>
+                <option value="estado-asc">Estado (Disponible → Agotado ↑)</option>
+                <option value="estado-desc">Estado (Agotado → Disponible ↓)</option>
+              </select>
+            </div>
             <input type="text" id="search-existencias" oninput="renderExistencias()" placeholder="🔍 Buscar producto, ROPO, materia o HRAC..."
-              class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white min-w-[240px]" />
+              class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white min-w-[220px]" />
             <select id="filter-estado-existencias" onchange="renderExistencias()" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white font-semibold text-gray-700">
               <option value="ALL">Todos los estados</option>
               <option value="DISPONIBLE">✅ Solo Disponibles</option>
@@ -665,16 +694,36 @@
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-800 text-white text-xs uppercase">
               <tr>
-                <th class="px-3 py-3 text-left font-bold">Nombre Comercial</th>
-                <th class="px-3 py-3 text-left font-bold">Nº Reg. ROPO</th>
-                <th class="px-3 py-3 text-left font-bold">Cultivo</th>
-                <th class="px-3 py-3 text-left font-bold">Materias Activas · Grupo HRAC · Adventicia</th>
-                <th class="px-3 py-3 text-right font-bold">Comprado</th>
-                <th class="px-3 py-3 text-right font-bold">Gastado</th>
-                <th class="px-3 py-3 text-right font-bold">Disponible</th>
-                <th class="px-3 py-3 text-right font-bold bg-agro-900/60" title="Editable directamente en la tabla">Dosis Media</th>
-                <th class="px-3 py-3 text-right font-bold bg-agro-900/60" title="Cálculo automático: Disponible / Dosis Media">Sup. a Aplicar</th>
-                <th class="px-3 py-3 text-center font-bold">Estado</th>
+                <th onclick="toggleExistenciasSort('nombre')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Nombre Comercial">
+                  Nombre Comercial <span id="sort-ex-icon-nombre" class="ml-1 text-amber-300 font-extrabold">↑</span>
+                </th>
+                <th onclick="toggleExistenciasSort('ropo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Nº Registro ROPO">
+                  Nº Reg. ROPO <span id="sort-ex-icon-ropo" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('cultivo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Cultivo">
+                  Cultivo <span id="sort-ex-icon-cultivo" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('materias')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Materias Activas">
+                  Materias Activas · Grupo HRAC · Adventicia <span id="sort-ex-icon-materias" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('comprado')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Comprado">
+                  Comprado <span id="sort-ex-icon-comprado" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('gastado')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Gastado">
+                  Gastado <span id="sort-ex-icon-gastado" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('disponible')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Disponible">
+                  Disponible <span id="sort-ex-icon-disponible" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('dosisMedia')" class="px-3 py-3 text-right font-bold bg-agro-900/60 cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Editable directamente en la tabla · Pulsa para ordenar por Dosis Media">
+                  Dosis Media <span id="sort-ex-icon-dosisMedia" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('supAplicar')" class="px-3 py-3 text-right font-bold bg-agro-900/60 cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Cálculo automático: Disponible / Dosis Media · Pulsa para ordenar">
+                  Sup. a Aplicar <span id="sort-ex-icon-supAplicar" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('estado')" class="px-3 py-3 text-center font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Estado">
+                  Estado <span id="sort-ex-icon-estado" class="ml-1 text-agro-200/50">↕</span>
+                </th>
               </tr>
             </thead>
             <tbody id="existencias-tbody" class="divide-y divide-gray-100"></tbody>
@@ -1139,6 +1188,10 @@
     // Estado de ordenación del listado de parcelas
     let parcelasSortField = 'numeracion';
     let parcelasSortDir = 'asc';
+
+    // Estado de ordenación del listado de existencias en almacén
+    let existenciasSortField = 'nombre';
+    let existenciasSortDir = 'asc';
 
     let modalConfirmCallback = null;
 
@@ -1975,13 +2028,111 @@
     // =========================================================================
     // 2. CONTROL DE EXISTENCIAS Y SELECTORES
     // =========================================================================
+    function getProductoEstadoRank(p) {
+      if (p.disponible <= 0) return 3;
+      if (p.disponible <= p.comprado * 0.2) return 2;
+      return 1;
+    }
+
+    function getProductoSupAplicar(p) {
+      const dosisVal = Number(p.dosisMedia) > 0 ? Number(p.dosisMedia) : 0;
+      return (dosisVal > 0 && p.disponible > 0) ? roundNum(p.disponible / dosisVal, 2) : 0;
+    }
+
+    function getSortedExistencias(list) {
+      const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+      const dir = existenciasSortDir === 'asc' ? 1 : -1;
+
+      return [...list].sort((a, b) => {
+        if (['comprado', 'gastado', 'disponible', 'dosisMedia'].includes(existenciasSortField)) {
+          const diff = (Number(a[existenciasSortField]) || 0) - (Number(b[existenciasSortField]) || 0);
+          if (diff !== 0) return diff * dir;
+          return collator.compare(a.nombre || '', b.nombre || '');
+        }
+
+        if (existenciasSortField === 'supAplicar') {
+          const diff = getProductoSupAplicar(a) - getProductoSupAplicar(b);
+          if (diff !== 0) return diff * dir;
+          return collator.compare(a.nombre || '', b.nombre || '');
+        }
+
+        if (existenciasSortField === 'estado') {
+          const diff = getProductoEstadoRank(a) - getProductoEstadoRank(b);
+          if (diff !== 0) return diff * dir;
+          return collator.compare(a.nombre || '', b.nombre || '');
+        }
+
+        if (existenciasSortField === 'materias') {
+          const cmp = collator.compare(formatProductMateriasText(a), formatProductMateriasText(b));
+          if (cmp !== 0) return cmp * dir;
+          return collator.compare(a.nombre || '', b.nombre || '');
+        }
+
+        const valA = String(a[existenciasSortField] ?? '');
+        const valB = String(b[existenciasSortField] ?? '');
+        const cmp = collator.compare(valA, valB);
+        if (cmp !== 0) return cmp * dir;
+        return collator.compare(a.nombre || '', b.nombre || '');
+      });
+    }
+
+    function updateExistenciasSortUI() {
+      const selectEl = document.getElementById('sort-existencias-select');
+      if (selectEl) {
+        selectEl.value = `${existenciasSortField}-${existenciasSortDir}`;
+      }
+
+      const sortableFields = [
+        'nombre',
+        'ropo',
+        'cultivo',
+        'materias',
+        'comprado',
+        'gastado',
+        'disponible',
+        'dosisMedia',
+        'supAplicar',
+        'estado'
+      ];
+
+      sortableFields.forEach(field => {
+        const iconEl = document.getElementById(`sort-ex-icon-${field}`);
+        if (!iconEl) return;
+        if (existenciasSortField === field) {
+          iconEl.textContent = existenciasSortDir === 'asc' ? '↑' : '↓';
+          iconEl.className = 'ml-1 text-amber-300 font-extrabold';
+        } else {
+          iconEl.textContent = '↕';
+          iconEl.className = 'ml-1 text-agro-200/50';
+        }
+      });
+    }
+
+    function toggleExistenciasSort(field) {
+      if (existenciasSortField === field) {
+        existenciasSortDir = existenciasSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        existenciasSortField = field;
+        existenciasSortDir = ['comprado', 'gastado', 'disponible', 'dosisMedia', 'supAplicar'].includes(field) ? 'desc' : 'asc';
+      }
+      renderExistencias();
+    }
+
+    function setExistenciasSortFromSelect(value) {
+      const [field, dir] = value.split('-');
+      existenciasSortField = field || 'nombre';
+      existenciasSortDir = dir || 'asc';
+      renderExistencias();
+    }
+
     function renderExistencias() {
       const tbody = document.getElementById('existencias-tbody');
       if (!tbody) return;
+      updateExistenciasSortUI();
       const query = (document.getElementById('search-existencias')?.value || '').trim().toLowerCase();
       const estadoFilter = document.getElementById('filter-estado-existencias')?.value || 'ALL';
 
-      const filtered = appState.productos.filter(p => {
+      const filtered = getSortedExistencias(appState.productos.filter(p => {
         const materiasTxt = formatProductMateriasText(p).toLowerCase();
         const cultivoTxt = (p.cultivo || '').toLowerCase();
         const matchesQuery =
@@ -2002,7 +2153,7 @@
           return p.disponible <= 0;
         }
         return true;
-      });
+      }));
 
       if (filtered.length === 0) {
         tbody.innerHTML = `
@@ -3445,6 +3596,8 @@
       handleRegistrarEntrada,
       autoFillProductDetails,
       renderExistencias,
+      toggleExistenciasSort,
+      setExistenciasSortFromSelect,
       updateProductoCultivo,
       updateProductoDosisMedia,
       updateSalidaStockInfo,
