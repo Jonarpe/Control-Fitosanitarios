@@ -609,6 +609,10 @@
               <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Dosis Media (<span id="ent-dosis-unidad-label">L</span>/ha) *</label>
               <input type="number" step="0.001" min="0.001" id="ent-dosis-media" required placeholder="Ej: 1.500" class="w-full rounded-xl border border-blue-300 px-3.5 py-2 text-sm bg-blue-50/40 font-semibold text-gray-900" />
             </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-800 uppercase mb-1">Precio Unit. sin IVA (€/<span id="ent-precio-unidad-label">L</span>) *</label>
+              <input type="number" step="0.01" min="0" id="ent-precio-unitario" required placeholder="Ej: 18.50" class="w-full rounded-xl border border-emerald-300 px-3.5 py-2 text-sm bg-emerald-50/40 font-semibold text-gray-900" />
+            </div>
           </div>
 
           <!-- Bloque de hasta 3 materias activas -->
@@ -671,6 +675,8 @@
                 <option value="gastado-asc">Gastado (Menor a Mayor ↑)</option>
                 <option value="disponible-desc">Disponible (Mayor a Menor ↓)</option>
                 <option value="disponible-asc">Disponible (Menor a Mayor ↑)</option>
+                <option value="precioUnitario-desc">Precio sin IVA (Mayor a Menor ↓)</option>
+                <option value="precioUnitario-asc">Precio sin IVA (Menor a Mayor ↑)</option>
                 <option value="dosisMedia-desc">Dosis Media (Mayor a Menor ↓)</option>
                 <option value="dosisMedia-asc">Dosis Media (Menor a Mayor ↑)</option>
                 <option value="supAplicar-desc">Sup. a Aplicar (Mayor a Menor ↓)</option>
@@ -714,6 +720,9 @@
                 </th>
                 <th onclick="toggleExistenciasSort('disponible')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Disponible">
                   Disponible <span id="sort-ex-icon-disponible" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('precioUnitario')" class="px-3 py-3 text-right font-bold bg-emerald-950/50 cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Editable directamente o desde Editar producto · Pulsa para ordenar por Precio">
+                  Precio s/IVA <span id="sort-ex-icon-precioUnitario" class="ml-1 text-agro-200/50">↕</span>
                 </th>
                 <th onclick="toggleExistenciasSort('dosisMedia')" class="px-3 py-3 text-right font-bold bg-agro-900/60 cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Editable directamente en la tabla · Pulsa para ordenar por Dosis Media">
                   Dosis Media <span id="sort-ex-icon-dosisMedia" class="ml-1 text-agro-200/50">↕</span>
@@ -899,7 +908,7 @@
     </section>
 
     <!-- ===================================================================
-         SECCIÓN 6: INFORMES Y TRAZABILIDAD (SIN CONSUMO POR CULTIVO)
+         SECCIÓN 6: INFORMES Y TRAZABILIDAD
     ==================================================================== -->
     <section id="view-informes" class="tab-view hidden space-y-6">
       <!-- Resumen General de Superficie y Dosis Media -->
@@ -909,9 +918,15 @@
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">📊 Informes de Consumo y Dosis Media por Hectárea</h2>
             <p class="text-xs sm:text-sm text-gray-600">Resumen consolidado de cantidades utilizadas por hectárea y superficie total acumulada tratada.</p>
           </div>
-          <div class="bg-agro-100 px-4 py-2 rounded-xl border border-agro-200 text-right">
-            <span class="block text-[11px] font-bold text-agro-800 uppercase">Superficie Acumulada Tratada</span>
-            <span id="informe-sup-acumulada" class="text-xl font-extrabold text-agro-900">0,00 ha</span>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200 text-right">
+              <span class="block text-[11px] font-bold text-emerald-800 uppercase">Coste Total Tratamientos (s/IVA)</span>
+              <span id="informe-coste-total" class="text-xl font-extrabold text-emerald-900">0,00 €</span>
+            </div>
+            <div class="bg-agro-100 px-4 py-2 rounded-xl border border-agro-200 text-right">
+              <span class="block text-[11px] font-bold text-agro-800 uppercase">Superficie Acumulada Tratada</span>
+              <span id="informe-sup-acumulada" class="text-xl font-extrabold text-agro-900">0,00 ha</span>
+            </div>
           </div>
         </div>
 
@@ -925,6 +940,7 @@
                   <th class="px-3 py-2 text-right font-bold">Consumo Trat.</th>
                   <th class="px-3 py-2 text-right font-bold">Sup. Tratada</th>
                   <th class="px-3 py-2 text-right font-bold text-nhBlue">Dosis Media/ha</th>
+                  <th class="px-3 py-2 text-right font-bold text-emerald-800">Importe Total (s/IVA)</th>
                 </tr>
               </thead>
               <tbody id="informe-producto-tbody" class="divide-y divide-gray-100"></tbody>
@@ -933,12 +949,38 @@
         </div>
       </div>
 
+      <!-- Bloque Nuevo: Importe Total e Importe por Hectárea de cada Tratamiento Registrado -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+          <div>
+            <h2 class="text-lg font-bold text-agro-900">💶 Valoración Económica por Tratamiento Registrado (sin IVA)</h2>
+            <p class="text-xs text-gray-600">Desglose económico de cada aplicación multiparcela con su importe total y coste por hectárea tratada.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-emerald-900 text-white text-xs uppercase">
+              <tr>
+                <th class="px-3 py-3 text-left font-bold">Fecha</th>
+                <th class="px-3 py-3 text-left font-bold">Parcelas Tratadas</th>
+                <th class="px-3 py-3 text-right font-bold">Sup. Tratada</th>
+                <th class="px-3 py-3 text-left font-bold">Productos Aplicados (Consumo · Precio Unit.)</th>
+                <th class="px-3 py-3 text-right font-bold bg-emerald-950/60">Importe Total (s/IVA)</th>
+                <th class="px-3 py-3 text-right font-bold bg-emerald-950/60">Importe / ha (s/IVA)</th>
+              </tr>
+            </thead>
+            <tbody id="informe-tratamientos-coste-tbody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Consumo e Historial de Tratamientos por Parcela -->
       <div class="glass-card rounded-2xl p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
           <div>
             <h2 class="text-lg font-bold text-agro-900">🔍 Trazabilidad y Consumo por Parcela</h2>
-            <p class="text-xs text-gray-600">Filtra por parcela para ver todos sus tratamientos, dosis/ha aplicadas y cantidad proporcional consumida.</p>
+            <p class="text-xs text-gray-600">Filtra por parcela para ver todos sus tratamientos, dosis/ha aplicadas, cantidad consumida y coste total sin IVA.</p>
           </div>
           <select id="informe-parcela-filter" onchange="renderInformes()" class="rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white min-w-[230px]">
             <option value="ALL">Todas las parcelas</option>
@@ -954,6 +996,7 @@
                 <th class="px-3 py-3 text-left font-bold">Cultivo</th>
                 <th class="px-3 py-3 text-right font-bold">Sup. Tratada</th>
                 <th class="px-3 py-3 text-left font-bold">Productos Aplicados (Dosis/ha · Consumo Parcela)</th>
+                <th class="px-3 py-3 text-right font-bold text-emerald-900">Precio Total (s/IVA)</th>
               </tr>
             </thead>
             <tbody id="informe-parcelas-historial-tbody" class="divide-y divide-gray-100"></tbody>
@@ -1117,6 +1160,79 @@
   ======================================================================== -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+  <!-- Modal de Edición Completa de Producto en Almacén -->
+  <div id="edit-producto-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-gray-200 space-y-4 my-8">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-agro-900">✏️ Editar Ficha de Producto en Almacén</h3>
+          <p class="text-xs text-gray-600">Modifica los datos técnicos, dosis media, precio unitario sin IVA y composición de materias activas.</p>
+        </div>
+        <button type="button" onclick="closeEditProductoModal()" class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 font-bold text-sm">✕</button>
+      </div>
+
+      <form id="form-edit-producto-modal" onsubmit="handleGuardarEdicionProducto(event)" class="space-y-4">
+        <input type="hidden" id="edit-prod-id" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nombre Comercial *</label>
+            <input type="text" id="edit-prod-nombre" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nº Registro ROPO *</label>
+            <input type="text" id="edit-prod-ropo" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white uppercase font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-agro-800 uppercase mb-1">Cultivo (máx. 30 car.)</label>
+            <input type="text" id="edit-prod-cultivo" maxlength="30" class="w-full rounded-xl border border-agro-300 px-3 py-2 text-sm bg-agro-50/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Unidad de Medida *</label>
+            <select id="edit-prod-unidad" onchange="updateEditProductoUnidadHint()" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white font-semibold">
+              <option value="L">Litros (L)</option>
+              <option value="kg">Kilogramos (kg)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Dosis Media (<span id="edit-prod-dosis-unit">L</span>/ha)</label>
+            <input type="number" step="0.001" min="0" id="edit-prod-dosis" class="w-full rounded-xl border border-blue-300 px-3 py-2 text-sm bg-blue-50/40 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 uppercase mb-1">Precio Unit. sin IVA (€/<span id="edit-prod-precio-unit">L</span>)</label>
+            <input type="number" step="0.01" min="0" id="edit-prod-precio" class="w-full rounded-xl border border-emerald-300 px-3 py-2 text-sm bg-emerald-50/40 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Total Comprado (<span id="edit-prod-comp-unit">L</span>)</label>
+            <input type="number" step="0.001" min="0" id="edit-prod-comprado" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Total Gastado (<span id="edit-prod-gast-unit">L</span>)</label>
+            <input type="number" step="0.001" min="0" id="edit-prod-gastado" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="bg-agro-50/90 p-3.5 rounded-xl border border-agro-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-agro-900 uppercase">🧪 Materias Activas, Grupo HRAC y Adventicia (1 a 3)</span>
+            <button type="button" id="btn-edit-add-materia" onclick="addEditMateriaActivaRow()" class="px-2.5 py-1 rounded-lg bg-agro-700 hover:bg-agro-800 text-white text-xs font-bold">
+              + Añadir Materia Activa
+            </button>
+          </div>
+          <div id="edit-materias-activas-container" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeEditProductoModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-agro-700 hover:bg-agro-800 text-white text-sm font-bold shadow-md">
+            Guardar Cambios del Producto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
       <h3 id="modal-title" class="text-lg font-bold text-gray-900">Confirmar Acción</h3>
@@ -1231,6 +1347,7 @@
         ...p,
         cultivo: p.cultivo ? String(p.cultivo).trim().slice(0, 30) : '',
         dosisMedia: (p.dosisMedia !== undefined && p.dosisMedia !== null && !isNaN(Number(p.dosisMedia))) ? Number(p.dosisMedia) : 0,
+        precioUnitario: (p.precioUnitario !== undefined && p.precioUnitario !== null && !isNaN(Number(p.precioUnitario))) ? Number(p.precioUnitario) : 0,
         materias: normalizeArrayFromFirebase(p.materias)
       }));
       const parcelas = normalizeArrayFromFirebase(data.parcelas);
@@ -1529,6 +1646,7 @@
             ],
             unidad: 'L',
             dosisMedia: 1.0,
+            precioUnitario: 12.50,
             comprado: 60,
             gastado: 20,
             disponible: 40
@@ -1545,6 +1663,7 @@
             ],
             unidad: 'kg',
             dosisMedia: 0.3,
+            precioUnitario: 145.00,
             comprado: 15,
             gastado: 6,
             disponible: 9
@@ -1845,6 +1964,41 @@
     // =========================================================================
     // 1. ENTRADA DE PRODUCTOS (HASTA 3 MATERIAS ACTIVAS POR PRODUCTO)
     // =========================================================================
+    const HRAC_OPTIONS = [
+      { value: 'Grupo 1 (A)', label: 'Grupo 1 (A) - Inhibidores ACCasa' },
+      { value: 'Grupo 2 (B)', label: 'Grupo 2 (B) - Inhibidores ALS' },
+      { value: 'Grupo 3 (K1)', label: 'Grupo 3 (K1) - Microtúbulos' },
+      { value: 'Grupo 4 (O)', label: 'Grupo 4 (O) - Auxinas sintéticas' },
+      { value: 'Grupo 5 (C1)', label: 'Grupo 5 (C1) - Fotosistema II' },
+      { value: 'Grupo 6 (C3)', label: 'Grupo 6 (C3) - Nitrilos' },
+      { value: 'Grupo 9 (G)', label: 'Grupo 9 (G) - Inhibidores EPSPS (Glifosato)' },
+      { value: 'Grupo 10 (H)', label: 'Grupo 10 (H) - Glutamina sintetasa' },
+      { value: 'Grupo 12 (F1)', label: 'Grupo 12 (F1) - Carotenoides' },
+      { value: 'Grupo 13 (F4)', label: 'Grupo 13 (F4) - Inhibidores DOXP' },
+      { value: 'Grupo 14 (E)', label: 'Grupo 14 (E) - Inhibidores PPO' },
+      { value: 'Grupo 15 (K3)', label: 'Grupo 15 (K3) - Ácidos grasos' },
+      { value: 'Grupo 18 (I)', label: 'Grupo 18 (I) - Inhibidores DHP' },
+      { value: 'Grupo 19 (P)', label: 'Grupo 19 (P) - Transporte de auxinas' },
+      { value: 'Grupo 22 (D)', label: 'Grupo 22 (D) - Fotosistema I' },
+      { value: 'Grupo 23 (K2)', label: 'Grupo 23 (K2) - Organización de microtúbulos' },
+      { value: 'Grupo 24 (M)', label: 'Grupo 24 (M) - Desacopladores' },
+      { value: 'Grupo 27 (F2)', label: 'Grupo 27 (F2) - Inhibidores HPPD' },
+      { value: 'Grupo 28 (--)', label: 'Grupo 28 (--) - Dihidroorotato deshidrogenasa' },
+      { value: 'Grupo 29 (L)', label: 'Grupo 29 (L) - Síntesis de celulosa' },
+      { value: 'Grupo 30 (Q)', label: 'Grupo 30 (Q) - Ácidos grasos tioesterasa (FAT)' },
+      { value: 'Grupo 31 (R)', label: 'Grupo 31 (R) - Proteína serina treonina fosfatasa' },
+      { value: 'Grupo 32 (S)', label: 'Grupo 32 (S) - Solanesil difosfato sintasa (SDS)' },
+      { value: 'Grupo 33 (T)', label: 'Grupo 33 (T) - Homogentisato solanesiltransferasa' },
+      { value: 'Grupo 34 (F3)', label: 'Grupo 34 (F3) - Licopeno ciclasa' },
+      { value: 'Grupo 0 / Ø (Z, N)', label: 'Grupo Ø (Z, N) - Desconocido' },
+      { value: 'No aplica (Fungicida/Insecticida)', label: 'No aplica (Fungicida / Insecticida / Otro)' }
+    ];
+
+    function buildHracOptionsHTML(selectedVal) {
+      return `<option value="">-- Seleccionar --</option>` +
+        HRAC_OPTIONS.map(opt => `<option value="${opt.value}" ${selectedVal === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('');
+    }
+
     function renderMateriasActivasEntrada() {
       const container = document.getElementById('materias-activas-container');
       const addBtn = document.getElementById('btn-add-materia');
@@ -1859,34 +2013,7 @@
           <div class="md:col-span-3">
             <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">Grupo HRAC *</label>
             <select onchange="updateMateriaActivaField(${idx}, 'hrac', this.value)" required class="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm bg-white">
-              <option value="">-- Seleccionar --</option>
-              <option value="Grupo 1 (A)" ${m.hrac === 'Grupo 1 (A)' ? 'selected' : ''}>Grupo 1 (A) - Inhibidores ACCasa</option>
-              <option value="Grupo 2 (B)" ${m.hrac === 'Grupo 2 (B)' ? 'selected' : ''}>Grupo 2 (B) - Inhibidores ALS</option>
-              <option value="Grupo 3 (K1)" ${m.hrac === 'Grupo 3 (K1)' ? 'selected' : ''}>Grupo 3 (K1) - Microtúbulos</option>
-              <option value="Grupo 4 (O)" ${m.hrac === 'Grupo 4 (O)' ? 'selected' : ''}>Grupo 4 (O) - Auxinas sintéticas</option>
-              <option value="Grupo 5 (C1)" ${m.hrac === 'Grupo 5 (C1)' ? 'selected' : ''}>Grupo 5 (C1) - Fotosistema II</option>
-              <option value="Grupo 6 (C3)" ${m.hrac === 'Grupo 6 (C3)' ? 'selected' : ''}>Grupo 6 (C3) - Nitrilos</option>
-              <option value="Grupo 9 (G)" ${m.hrac === 'Grupo 9 (G)' ? 'selected' : ''}>Grupo 9 (G) - Inhibidores EPSPS (Glifosato)</option>
-              <option value="Grupo 10 (H)" ${m.hrac === 'Grupo 10 (H)' ? 'selected' : ''}>Grupo 10 (H) - Glutamina sintetasa</option>
-              <option value="Grupo 12 (F1)" ${m.hrac === 'Grupo 12 (F1)' ? 'selected' : ''}>Grupo 12 (F1) - Carotenoides</option>
-              <option value="Grupo 13 (F4)" ${m.hrac === 'Grupo 13 (F4)' ? 'selected' : ''}>Grupo 13 (F4) - Inhibidores DOXP</option>
-              <option value="Grupo 14 (E)" ${m.hrac === 'Grupo 14 (E)' ? 'selected' : ''}>Grupo 14 (E) - Inhibidores PPO</option>
-              <option value="Grupo 15 (K3)" ${m.hrac === 'Grupo 15 (K3)' ? 'selected' : ''}>Grupo 15 (K3) - Ácidos grasos</option>
-              <option value="Grupo 18 (I)" ${m.hrac === 'Grupo 18 (I)' ? 'selected' : ''}>Grupo 18 (I) - Inhibidores DHP</option>
-              <option value="Grupo 19 (P)" ${m.hrac === 'Grupo 19 (P)' ? 'selected' : ''}>Grupo 19 (P) - Transporte de auxinas</option>
-              <option value="Grupo 22 (D)" ${m.hrac === 'Grupo 22 (D)' ? 'selected' : ''}>Grupo 22 (D) - Fotosistema I</option>
-              <option value="Grupo 23 (K2)" ${m.hrac === 'Grupo 23 (K2)' ? 'selected' : ''}>Grupo 23 (K2) - Organización de microtúbulos</option>
-              <option value="Grupo 24 (M)" ${m.hrac === 'Grupo 24 (M)' ? 'selected' : ''}>Grupo 24 (M) - Desacopladores</option>
-              <option value="Grupo 27 (F2)" ${m.hrac === 'Grupo 27 (F2)' ? 'selected' : ''}>Grupo 27 (F2) - Inhibidores HPPD</option>
-              <option value="Grupo 28 (--)" ${m.hrac === 'Grupo 28 (--)' ? 'selected' : ''}>Grupo 28 (--) - Dihidroorotato deshidrogenasa</option>
-              <option value="Grupo 29 (L)" ${m.hrac === 'Grupo 29 (L)' ? 'selected' : ''}>Grupo 29 (L) - Síntesis de celulosa</option>
-              <option value="Grupo 30 (Q)" ${m.hrac === 'Grupo 30 (Q)' ? 'selected' : ''}>Grupo 30 (Q) - Ácidos grasos tioesterasa (FAT)</option>
-              <option value="Grupo 31 (R)" ${m.hrac === 'Grupo 31 (R)' ? 'selected' : ''}>Grupo 31 (R) - Proteína serina treonina fosfatasa</option>
-              <option value="Grupo 32 (S)" ${m.hrac === 'Grupo 32 (S)' ? 'selected' : ''}>Grupo 32 (S) - Solanesil difosfato sintasa (SDS)</option>
-              <option value="Grupo 33 (T)" ${m.hrac === 'Grupo 33 (T)' ? 'selected' : ''}>Grupo 33 (T) - Homogentisato solanesiltransferasa</option>
-              <option value="Grupo 34 (F3)" ${m.hrac === 'Grupo 34 (F3)' ? 'selected' : ''}>Grupo 34 (F3) - Licopeno ciclasa</option>
-              <option value="Grupo 0 / Ø (Z, N)" ${m.hrac === 'Grupo 0 / Ø (Z, N)' ? 'selected' : ''}>Grupo Ø (Z, N) - Desconocido</option>
-              <option value="No aplica (Fungicida/Insecticida)" ${m.hrac === 'No aplica (Fungicida/Insecticida)' ? 'selected' : ''}>No aplica (Fungicida / Insecticida / Otro)</option>
+              ${buildHracOptionsHTML(m.hrac)}
             </select>
           </div>
           <div class="md:col-span-3">
@@ -1939,9 +2066,10 @@
     function updateEntradaUnidadHint() {
       const unidadEl = document.getElementById('ent-unidad');
       const labelEl = document.getElementById('ent-dosis-unidad-label');
-      if (unidadEl && labelEl) {
-        labelEl.textContent = unidadEl.value || 'L';
-      }
+      const precioLabelEl = document.getElementById('ent-precio-unidad-label');
+      const u = unidadEl ? (unidadEl.value || 'L') : 'L';
+      if (labelEl) labelEl.textContent = u;
+      if (precioLabelEl) precioLabelEl.textContent = u;
     }
 
     function resetFormEntrada() {
@@ -1962,6 +2090,7 @@
       const cantidad = roundNum(parseFloat(document.getElementById('ent-cantidad').value), 3);
       const unidad = document.getElementById('ent-unidad').value;
       const dosisMedia = roundNum(parseFloat(document.getElementById('ent-dosis-media').value), 3);
+      const precioUnitario = roundNum(parseFloat(document.getElementById('ent-precio-unitario').value), 2);
 
       if (!fecha || !albaran || !nombre || !ropo || isNaN(cantidad) || cantidad <= 0) {
         showToast('Por favor, completa todos los campos obligatorios correctamente.', 'error');
@@ -1970,6 +2099,11 @@
 
       if (isNaN(dosisMedia) || dosisMedia <= 0) {
         showToast('Introduce una dosis media válida mayor que 0.', 'error');
+        return;
+      }
+
+      if (isNaN(precioUnitario) || precioUnitario < 0) {
+        showToast('Introduce un precio unitario sin IVA válido.', 'error');
         return;
       }
 
@@ -1994,6 +2128,7 @@
         producto.materias = materiasValidas;
         producto.unidad = unidad;
         producto.dosisMedia = dosisMedia;
+        producto.precioUnitario = precioUnitario;
         if (cultivo) producto.cultivo = cultivo;
       } else {
         producto = {
@@ -2004,6 +2139,7 @@
           materias: materiasValidas,
           unidad,
           dosisMedia,
+          precioUnitario,
           comprado: cantidad,
           gastado: 0,
           disponible: cantidad
@@ -2020,7 +2156,7 @@
         productoNombre: producto.nombre,
         unidad: producto.unidad,
         cantidad,
-        detalle: `Albarán: ${albaran} · ROPO: ${ropo}${cultivoDetalle} · Dosis media: ${formatNum(dosisMedia, 3)} ${unidad}/ha · ${materiasValidas.length} mat. activa(s)`
+        detalle: `Albarán: ${albaran} · ROPO: ${ropo}${cultivoDetalle} · Precio s/IVA: ${formatNum(precioUnitario, 2)} €/${unidad} · Dosis media: ${formatNum(dosisMedia, 3)} ${unidad}/ha`
       });
 
       saveToStorage();
@@ -2042,6 +2178,10 @@
         const dosisEl = document.getElementById('ent-dosis-media');
         if (dosisEl && Number(existing.dosisMedia) > 0) {
           dosisEl.value = existing.dosisMedia;
+        }
+        const precioEl = document.getElementById('ent-precio-unitario');
+        if (precioEl && Number(existing.precioUnitario) >= 0) {
+          precioEl.value = existing.precioUnitario;
         }
         const mats = getProductMateriasList(existing);
         currentEntradaMaterias = mats.map(m => ({
@@ -2068,12 +2208,14 @@
       return (dosisVal > 0 && p.disponible > 0) ? roundNum(p.disponible / dosisVal, 2) : 0;
     }
 
+    let currentEditProductoMaterias = [];
+
     function getSortedExistencias(list) {
       const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
       const dir = existenciasSortDir === 'asc' ? 1 : -1;
 
       return [...list].sort((a, b) => {
-        if (['comprado', 'gastado', 'disponible', 'dosisMedia'].includes(existenciasSortField)) {
+        if (['comprado', 'gastado', 'disponible', 'dosisMedia', 'precioUnitario'].includes(existenciasSortField)) {
           const diff = (Number(a[existenciasSortField]) || 0) - (Number(b[existenciasSortField]) || 0);
           if (diff !== 0) return diff * dir;
           return collator.compare(a.nombre || '', b.nombre || '');
@@ -2119,6 +2261,7 @@
         'comprado',
         'gastado',
         'disponible',
+        'precioUnitario',
         'dosisMedia',
         'supAplicar',
         'estado'
@@ -2142,7 +2285,7 @@
         existenciasSortDir = existenciasSortDir === 'asc' ? 'desc' : 'asc';
       } else {
         existenciasSortField = field;
-        existenciasSortDir = ['comprado', 'gastado', 'disponible', 'dosisMedia', 'supAplicar'].includes(field) ? 'desc' : 'asc';
+        existenciasSortDir = ['comprado', 'gastado', 'disponible', 'dosisMedia', 'precioUnitario', 'supAplicar'].includes(field) ? 'desc' : 'asc';
       }
       renderExistencias();
     }
@@ -2187,7 +2330,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="11" class="px-4 py-8 text-center text-gray-500 text-sm">
+            <td colspan="12" class="px-4 py-8 text-center text-gray-500 text-sm">
               No se encontraron productos que coincidan con los filtros seleccionados.
             </td>
           </tr>
@@ -2206,6 +2349,7 @@
         }
 
         const dosisVal = Number(p.dosisMedia) > 0 ? Number(p.dosisMedia) : 0;
+        const precioVal = Number(p.precioUnitario) > 0 ? Number(p.precioUnitario) : 0;
         const supAplicar = (dosisVal > 0 && p.disponible > 0) ? roundNum(p.disponible / dosisVal, 2) : 0;
         const supAplicarHTML = dosisVal > 0
           ? `<span class="font-extrabold text-nhBlue">${formatNum(supAplicar, 2)} ha</span>`
@@ -2220,13 +2364,22 @@
               <input type="text" maxlength="30" value="${safeCultivoVal}" placeholder="Sin asignar"
                 onchange="updateProductoCultivo('${p.id}', this.value)"
                 aria-label="Cultivo de ${p.nombre}"
-                class="w-36 rounded-lg border border-gray-200 hover:border-agro-300 focus:border-agro-600 focus:outline-none px-2 py-1 text-xs font-semibold text-agro-900 bg-agro-50/40" />
+                class="w-32 rounded-lg border border-gray-200 hover:border-agro-300 focus:border-agro-600 focus:outline-none px-2 py-1 text-xs font-semibold text-agro-900 bg-agro-50/40" />
             </td>
             <td class="px-3 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
             <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
             <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.gastado, 2)} ${p.unidad}</td>
             <td class="px-3 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
               ${formatNum(p.disponible, 2)} ${p.unidad}
+            </td>
+            <td class="px-3 py-3 text-right whitespace-nowrap bg-emerald-50/35">
+              <div class="inline-flex items-center justify-end gap-1">
+                <input type="number" step="0.01" min="0" value="${precioVal > 0 ? precioVal : ''}" placeholder="0.00"
+                  onchange="updateProductoPrecioUnitario('${p.id}', this.value)"
+                  aria-label="Precio sin IVA de ${p.nombre}"
+                  class="w-20 text-right rounded-lg border border-emerald-300 focus:border-emerald-700 focus:outline-none px-2 py-1 text-xs font-bold text-emerald-950 bg-white" />
+                <span class="text-[11px] font-semibold text-emerald-800">€/${p.unidad}</span>
+              </div>
             </td>
             <td class="px-3 py-3 text-right whitespace-nowrap bg-blue-50/30">
               <div class="inline-flex items-center justify-end gap-1">
@@ -2241,10 +2394,11 @@
               ${supAplicarHTML}
             </td>
             <td class="px-3 py-3 text-center">${badge}</td>
-            <td class="px-3 py-3 text-center whitespace-nowrap">
+            <td class="px-3 py-3 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openEditProductoModal('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-nhBlue hover:bg-blue-100 transition" title="Editar todos los campos del producto">Editar</button>
               ${Number(p.disponible) <= 0
                 ? `<button type="button" onclick="deleteProductoAgotado('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition" title="Borrar producto agotado del almacén">Borrar</button>`
-                : `<span class="text-xs text-gray-300 select-none" title="Solo se pueden borrar productos con disponible 0">—</span>`
+                : ''
               }
             </td>
           </tr>
@@ -2261,6 +2415,21 @@
       showToast(`Cultivo de "${prod.nombre}" actualizado${prod.cultivo ? `: ${prod.cultivo}` : ' (vacío)'}.`, 'info');
     }
 
+    function updateProductoPrecioUnitario(prodId, rawVal) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+      const parsed = parseFloat(rawVal);
+      if (rawVal === '' || isNaN(parsed) || parsed < 0) {
+        prod.precioUnitario = 0;
+      } else {
+        prod.precioUnitario = roundNum(parsed, 2);
+      }
+      saveToStorage();
+      renderExistencias();
+      renderInformes();
+      showToast(`Precio sin IVA de "${prod.nombre}" actualizado a ${formatNum(prod.precioUnitario, 2)} €/${prod.unidad}.`, 'info');
+    }
+
     function updateProductoDosisMedia(prodId, rawVal) {
       const prod = appState.productos.find(p => p.id === prodId);
       if (!prod) return;
@@ -2273,6 +2442,159 @@
       saveToStorage();
       renderExistencias();
       showToast(`Dosis media de "${prod.nombre}" actualizada a ${formatNum(prod.dosisMedia, 3)} ${prod.unidad}/ha.`, 'info');
+    }
+
+    function updateEditProductoUnidadHint() {
+      const u = document.getElementById('edit-prod-unidad')?.value || 'L';
+      const elD = document.getElementById('edit-prod-dosis-unit');
+      const elP = document.getElementById('edit-prod-precio-unit');
+      const elC = document.getElementById('edit-prod-comp-unit');
+      const elG = document.getElementById('edit-prod-gast-unit');
+      if (elD) elD.textContent = u;
+      if (elP) elP.textContent = u;
+      if (elC) elC.textContent = u;
+      if (elG) elG.textContent = u;
+    }
+
+    function renderEditMateriasActivas() {
+      const container = document.getElementById('edit-materias-activas-container');
+      const addBtn = document.getElementById('btn-edit-add-materia');
+      if (!container) return;
+
+      container.innerHTML = currentEditProductoMaterias.map((m, idx) => `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end bg-white p-2.5 rounded-lg border border-gray-200">
+          <div class="md:col-span-5">
+            <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">Materia Activa ${idx + 1} *</label>
+            <input type="text" value="${(m.nombre || '').replace(/"/g, '&quot;')}" oninput="updateEditMateriaField(${idx}, 'nombre', this.value)" required class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs bg-white" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">Grupo HRAC *</label>
+            <select onchange="updateEditMateriaField(${idx}, 'hrac', this.value)" required class="w-full rounded-lg border border-gray-300 px-2 py-1 text-xs bg-white">
+              ${buildHracOptionsHTML(m.hrac)}
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-[10px] font-bold text-gray-700 uppercase mb-1">Adventicia / Plaga *</label>
+            <input type="text" value="${(m.adventicia || '').replace(/"/g, '&quot;')}" oninput="updateEditMateriaField(${idx}, 'adventicia', this.value)" required class="w-full rounded-lg border border-gray-300 px-2.5 py-1 text-xs bg-white" />
+          </div>
+          <div class="md:col-span-1 flex justify-end">
+            ${currentEditProductoMaterias.length > 1
+              ? `<button type="button" onclick="removeEditMateriaActivaRow(${idx})" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 font-bold text-xs">✕</button>`
+              : `<span class="text-[10px] text-gray-400 px-1.5 py-1">Oblig.</span>`
+            }
+          </div>
+        </div>
+      `).join('');
+
+      if (addBtn) {
+        addBtn.disabled = currentEditProductoMaterias.length >= 3;
+        addBtn.classList.toggle('opacity-50', currentEditProductoMaterias.length >= 3);
+        addBtn.textContent = `+ Añadir Materia (${currentEditProductoMaterias.length}/3)`;
+      }
+    }
+
+    function addEditMateriaActivaRow() {
+      if (currentEditProductoMaterias.length >= 3) return;
+      currentEditProductoMaterias.push({ nombre: '', hrac: '', adventicia: '' });
+      renderEditMateriasActivas();
+    }
+
+    function removeEditMateriaActivaRow(idx) {
+      if (currentEditProductoMaterias.length <= 1) return;
+      currentEditProductoMaterias.splice(idx, 1);
+      renderEditMateriasActivas();
+    }
+
+    function updateEditMateriaField(idx, field, val) {
+      if (currentEditProductoMaterias[idx]) {
+        currentEditProductoMaterias[idx][field] = val;
+      }
+    }
+
+    function openEditProductoModal(prodId) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+
+      document.getElementById('edit-prod-id').value = prod.id;
+      document.getElementById('edit-prod-nombre').value = prod.nombre || '';
+      document.getElementById('edit-prod-ropo').value = prod.ropo || '';
+      document.getElementById('edit-prod-cultivo').value = prod.cultivo || '';
+      document.getElementById('edit-prod-unidad').value = prod.unidad || 'L';
+      document.getElementById('edit-prod-dosis').value = Number(prod.dosisMedia) > 0 ? prod.dosisMedia : '';
+      document.getElementById('edit-prod-precio').value = Number(prod.precioUnitario) > 0 ? prod.precioUnitario : '';
+      document.getElementById('edit-prod-comprado').value = prod.comprado ?? 0;
+      document.getElementById('edit-prod-gastado').value = prod.gastado ?? 0;
+
+      updateEditProductoUnidadHint();
+      currentEditProductoMaterias = getProductMateriasList(prod).map(m => ({
+        nombre: m.nombre || '',
+        hrac: m.hrac || '',
+        adventicia: m.adventicia || ''
+      }));
+      renderEditMateriasActivas();
+
+      const modal = document.getElementById('edit-producto-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditProductoModal() {
+      const modal = document.getElementById('edit-producto-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleGuardarEdicionProducto(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('edit-prod-id').value;
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+
+      const nombre = document.getElementById('edit-prod-nombre').value.trim();
+      const ropo = document.getElementById('edit-prod-ropo').value.trim().toUpperCase();
+      const cultivo = document.getElementById('edit-prod-cultivo').value.trim().slice(0, 30);
+      const unidad = document.getElementById('edit-prod-unidad').value;
+      const dosisRaw = parseFloat(document.getElementById('edit-prod-dosis').value);
+      const precioRaw = parseFloat(document.getElementById('edit-prod-precio').value);
+      const comprado = roundNum(parseFloat(document.getElementById('edit-prod-comprado').value), 3);
+      const gastado = roundNum(parseFloat(document.getElementById('edit-prod-gastado').value), 3);
+
+      if (!nombre || !ropo || isNaN(comprado) || comprado < 0 || isNaN(gastado) || gastado < 0) {
+        showToast('Revisa los campos obligatorios del producto.', 'error');
+        return;
+      }
+
+      if (gastado > comprado) {
+        showToast('El total gastado no puede ser superior al total comprado.', 'error');
+        return;
+      }
+
+      const materiasValidas = currentEditProductoMaterias.map(m => ({
+        nombre: m.nombre.trim(),
+        hrac: m.hrac.trim(),
+        adventicia: m.adventicia.trim()
+      }));
+
+      if (materiasValidas.some(m => !m.nombre || !m.hrac || !m.adventicia)) {
+        showToast('Completa todas las materias activas del producto.', 'error');
+        return;
+      }
+
+      prod.nombre = nombre;
+      prod.ropo = ropo;
+      prod.cultivo = cultivo;
+      prod.unidad = unidad;
+      prod.dosisMedia = (!isNaN(dosisRaw) && dosisRaw > 0) ? roundNum(dosisRaw, 3) : 0;
+      prod.precioUnitario = (!isNaN(precioRaw) && precioRaw > 0) ? roundNum(precioRaw, 2) : 0;
+      prod.comprado = comprado;
+      prod.gastado = gastado;
+      prod.disponible = roundNum(Math.max(0, comprado - gastado), 3);
+      prod.materias = materiasValidas;
+
+      saveToStorage();
+      closeEditProductoModal();
+      renderAll();
+      showToast(`Producto "${prod.nombre}" actualizado correctamente.`, 'success');
     }
 
     function deleteProductoAgotado(prodId) {
@@ -3180,6 +3502,7 @@
           ropo: prod.ropo,
           materias: getProductMateriasList(prod),
           unidad: prod.unidad,
+          precioUnitario: Number(prod.precioUnitario) || 0,
           cantidadTotal: cantTotal,
           dosisHa
         });
@@ -3217,9 +3540,22 @@
     // =========================================================================
     // 6. INFORMES Y TRAZABILIDAD (SIN CONSUMO POR CULTIVO)
     // =========================================================================
+    function getPrecioUnitarioActualProducto(prodTrat) {
+      const almacenProd = appState.productos.find(
+        p => p.id === prodTrat.productoId ||
+          (p.nombre.toLowerCase() === (prodTrat.nombre || '').toLowerCase() &&
+           (p.ropo || '').toLowerCase() === (prodTrat.ropo || '').toLowerCase())
+      );
+      if (almacenProd && Number(almacenProd.precioUnitario) > 0) {
+        return Number(almacenProd.precioUnitario);
+      }
+      return Number(prodTrat.precioUnitario) || 0;
+    }
+
     function renderInformes() {
       const productoMap = {};
       let supAcumuladaTotal = 0;
+      let costeGlobalTratamientos = 0;
 
       appState.tratamientos.forEach(t => {
         t.parcelas.forEach(parc => {
@@ -3227,6 +3563,8 @@
 
           t.productos.forEach(prod => {
             const consumoProporcional = roundNum(prod.dosisHa * parc.supTratada, 3);
+            const precioUnit = getPrecioUnitarioActualProducto(prod);
+            const importeParcProd = roundNum(consumoProporcional * precioUnit, 2);
 
             if (!productoMap[prod.nombre]) {
               const hracStr = getProductMateriasList(prod).map(m => m.hrac).filter(Boolean).join(' / ');
@@ -3235,23 +3573,22 @@
                 hrac: hracStr || 'N/A',
                 unidad: prod.unidad,
                 cantidadTotal: 0,
-                supTotal: 0
+                supTotal: 0,
+                importeTotal: 0
               };
             }
             productoMap[prod.nombre].cantidadTotal = roundNum(productoMap[prod.nombre].cantidadTotal + consumoProporcional, 3);
             productoMap[prod.nombre].supTotal = roundNum(productoMap[prod.nombre].supTotal + parc.supTratada, 4);
+            productoMap[prod.nombre].importeTotal = roundNum(productoMap[prod.nombre].importeTotal + importeParcProd, 2);
           });
         });
       });
-
-      const supAcumEl = document.getElementById('informe-sup-acumulada');
-      if (supAcumEl) supAcumEl.textContent = `${formatNum(supAcumuladaTotal, 2)} ha`;
 
       const prodTbody = document.getElementById('informe-producto-tbody');
       if (prodTbody) {
         const prodEntries = Object.values(productoMap);
         prodTbody.innerHTML = prodEntries.length === 0
-          ? `<tr><td colspan="4" class="px-3 py-6 text-center text-gray-400">Sin aplicaciones registradas.</td></tr>`
+          ? `<tr><td colspan="5" class="px-3 py-6 text-center text-gray-400">Sin aplicaciones registradas.</td></tr>`
           : prodEntries.map(item => {
               const dosisMedia = item.supTotal > 0 ? roundNum(item.cantidadTotal / item.supTotal, 3) : 0;
               return `
@@ -3260,11 +3597,70 @@
                   <td class="px-3 py-2 text-right font-semibold">${formatNum(item.cantidadTotal, 2)} ${item.unidad}</td>
                   <td class="px-3 py-2 text-right">${formatNum(item.supTotal, 2)} ha</td>
                   <td class="px-3 py-2 text-right font-extrabold text-nhBlue">${formatNum(dosisMedia, 3)} ${item.unidad}/ha</td>
+                  <td class="px-3 py-2 text-right font-extrabold text-emerald-800">${formatNum(item.importeTotal, 2)} €</td>
                 </tr>
               `;
             }).join('');
       }
 
+      // Renderizar tabla de Importe Total e Importe por Hectárea de cada tratamiento registrado
+      const tratCosteTbody = document.getElementById('informe-tratamientos-coste-tbody');
+      const sortedTrats = [...appState.tratamientos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+
+      if (tratCosteTbody) {
+        if (sortedTrats.length === 0) {
+          tratCosteTbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 text-sm">No hay tratamientos registrados para valorar económicamente.</td></tr>`;
+        } else {
+          tratCosteTbody.innerHTML = sortedTrats.map(t => {
+            const supConjunta = roundNum(
+              Number(t.superficieConjunta) || t.parcelas.reduce((acc, p) => acc + (Number(p.supTratada) || 0), 0),
+              4
+            );
+
+            let importeTotalTrat = 0;
+            const prodsDetalleHTML = t.productos.map(pr => {
+              const precioUnit = getPrecioUnitarioActualProducto(pr);
+              const cantTotal = Number(pr.cantidadTotal) || roundNum(pr.dosisHa * supConjunta, 3);
+              const costeLinea = roundNum(cantTotal * precioUnit, 2);
+              importeTotalTrat = roundNum(importeTotalTrat + costeLinea, 2);
+
+              return `
+                <div class="inline-flex flex-wrap items-center gap-1.5 bg-emerald-50/80 border border-emerald-200 rounded-lg px-2 py-0.5 mr-1 mb-1 text-xs">
+                  <span class="font-bold text-gray-900">${pr.nombre}</span>
+                  <span class="text-gray-600">${formatNum(cantTotal, 2)} ${pr.unidad} × ${formatNum(precioUnit, 2)} €</span>
+                  <span class="font-bold text-emerald-800">= ${formatNum(costeLinea, 2)} €</span>
+                </div>
+              `;
+            }).join('');
+
+            costeGlobalTratamientos = roundNum(costeGlobalTratamientos + importeTotalTrat, 2);
+            const importePorHa = supConjunta > 0 ? roundNum(importeTotalTrat / supConjunta, 2) : 0;
+
+            const parcelasChips = t.parcelas.map(p =>
+              `<span class="inline-block bg-blue-50 text-nhBlue border border-blue-200 rounded px-1.5 py-0.5 text-[11px] font-semibold mr-1 mb-1">${p.numeracion} · ${p.nombre} (${formatNum(p.supTratada, 2)} ha)</span>`
+            ).join('');
+
+            return `
+              <tr class="hover:bg-emerald-50/40 align-top">
+                <td class="px-3 py-3 font-medium whitespace-nowrap">${formatDateES(t.fecha)}</td>
+                <td class="px-3 py-3">${parcelasChips}</td>
+                <td class="px-3 py-3 text-right font-bold whitespace-nowrap">${formatNum(supConjunta, 2)} ha</td>
+                <td class="px-3 py-3">${prodsDetalleHTML}</td>
+                <td class="px-3 py-3 text-right font-extrabold text-emerald-900 bg-emerald-50/40 whitespace-nowrap">${formatNum(importeTotalTrat, 2)} €</td>
+                <td class="px-3 py-3 text-right font-extrabold text-nhBlue bg-emerald-50/40 whitespace-nowrap">${formatNum(importePorHa, 2)} €/ha</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      const supAcumEl = document.getElementById('informe-sup-acumulada');
+      if (supAcumEl) supAcumEl.textContent = `${formatNum(supAcumuladaTotal, 2)} ha`;
+
+      const costeTotalEl = document.getElementById('informe-coste-total');
+      if (costeTotalEl) costeTotalEl.textContent = `${formatNum(costeGlobalTratamientos, 2)} €`;
+
+      // Renderizar Trazabilidad y Consumo por Parcela con Precio Total sin IVA
       const filterParcId = document.getElementById('informe-parcela-filter')?.value || 'ALL';
       const histParcTbody = document.getElementById('informe-parcelas-historial-tbody');
       if (!histParcTbody) return;
@@ -3283,18 +3679,25 @@
       });
 
       if (rows.length === 0) {
-        histParcTbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-gray-400 text-sm">No hay tratamientos registrados para el filtro seleccionado.</td></tr>`;
+        histParcTbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-gray-400 text-sm">No hay tratamientos registrados para el filtro seleccionado.</td></tr>`;
         return;
       }
 
       histParcTbody.innerHTML = rows.map(r => {
+        let precioTotalParcela = 0;
+
         const prodBadges = r.productos.map(pr => {
           const consumoParc = roundNum(pr.dosisHa * r.parc.supTratada, 3);
+          const precioUnit = getPrecioUnitarioActualProducto(pr);
+          const costeProdParc = roundNum(consumoParc * precioUnit, 2);
+          precioTotalParcela = roundNum(precioTotalParcela + costeProdParc, 2);
+
           return `
             <div class="inline-flex flex-wrap items-center gap-1.5 bg-agro-50 border border-agro-200 rounded-lg px-2.5 py-1 mr-1.5 mb-1 text-xs">
               <span class="font-bold text-agro-900">${pr.nombre}</span>
               <span class="text-nhBlue font-bold">(${formatNum(pr.dosisHa, 3)} ${pr.unidad}/ha)</span>
               <span class="text-gray-600">→ Gastado: <strong>${formatNum(consumoParc, 2)} ${pr.unidad}</strong></span>
+              <span class="text-emerald-800 font-semibold">· ${formatNum(costeProdParc, 2)} €</span>
             </div>
           `;
         }).join('');
@@ -3304,8 +3707,9 @@
             <td class="px-3 py-3 font-medium whitespace-nowrap">${formatDateES(r.fecha)}</td>
             <td class="px-3 py-3 font-bold text-gray-900">${r.parc.numeracion} · ${r.parc.nombre}</td>
             <td class="px-3 py-3 text-xs font-semibold text-agro-800">${r.parc.cultivo}</td>
-            <td class="px-3 py-3 text-right font-bold">${formatNum(r.parc.supTratada, 2)} ha</td>
+            <td class="px-3 py-3 text-right font-bold whitespace-nowrap">${formatNum(r.parc.supTratada, 2)} ha</td>
             <td class="px-3 py-3">${prodBadges}</td>
+            <td class="px-3 py-3 text-right font-extrabold text-emerald-900 whitespace-nowrap">${formatNum(precioTotalParcela, 2)} €</td>
           </tr>
         `;
       }).join('');
@@ -3720,7 +4124,15 @@
       toggleExistenciasSort,
       setExistenciasSortFromSelect,
       updateProductoCultivo,
+      updateProductoPrecioUnitario,
       updateProductoDosisMedia,
+      openEditProductoModal,
+      closeEditProductoModal,
+      updateEditProductoUnidadHint,
+      addEditMateriaActivaRow,
+      removeEditMateriaActivaRow,
+      updateEditMateriaField,
+      handleGuardarEdicionProducto,
       deleteProductoAgotado,
       updateSalidaStockInfo,
       handleRegistrarSalidaDirecta,
