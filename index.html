@@ -350,6 +350,12 @@
             Restaurar
             <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
           </label>
+          <button type="button" onclick="confirmarCambioCampana()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition flex items-center gap-1.5" title="Reinicia tratamientos, informes y cuaderno de campo manteniendo intactas las existencias actuales del almacén">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Cambio de Campaña
+          </button>
           <div class="inline-flex items-center rounded-xl border border-red-200 bg-red-50/70 shadow-sm overflow-hidden">
             <select id="select-borrado-tipo" aria-label="Seleccionar qué datos borrar" class="bg-transparent text-xs font-semibold text-red-900 pl-2.5 pr-1 py-1.5 focus:outline-none cursor-pointer">
               <option value="parcelas">Parcelas</option>
@@ -504,6 +510,8 @@
                 <option value="superficie-desc">Superficie (Mayor a Menor ↓)</option>
                 <option value="cultivo-asc">Cultivo (A → Z ↑)</option>
                 <option value="cultivo-desc">Cultivo (Z → A ↓)</option>
+                <option value="epocaTratamiento-asc">Época Tratamiento (A → Z ↑)</option>
+                <option value="epocaTratamiento-desc">Época Tratamiento (Z → A ↓)</option>
               </select>
             </div>
             <button type="button" onclick="exportParcelasExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
@@ -594,6 +602,10 @@
             <div>
               <label class="block text-xs font-bold text-agro-800 uppercase mb-1">Cultivo (máx. 30 car.)</label>
               <input type="text" id="ent-cultivo" maxlength="30" placeholder="Ej: Trigo Blando / Cebada" class="w-full rounded-xl border border-agro-300 px-3.5 py-2 text-sm bg-agro-50/40 font-medium text-gray-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Época de Tratamiento</label>
+              <input type="text" id="ent-epoca" list="epocas-tratamiento-datalist" maxlength="40" placeholder="Ej: Post-emergencia / Otoño" class="w-full rounded-xl border border-blue-300 px-3.5 py-2 text-sm bg-blue-50/40 font-medium text-gray-900" />
             </div>
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Cantidad Adquirida *</label>
@@ -710,6 +722,9 @@
                 <th onclick="toggleExistenciasSort('cultivo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Cultivo">
                   Cultivo <span id="sort-ex-icon-cultivo" class="ml-1 text-agro-200/50">↕</span>
                 </th>
+                <th onclick="toggleExistenciasSort('epocaTratamiento')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Época de Tratamiento">
+                  Época Trat. <span id="sort-ex-icon-epocaTratamiento" class="ml-1 text-agro-200/50">↕</span>
+                </th>
                 <th onclick="toggleExistenciasSort('materias')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Materias Activas">
                   Materias Activas · Grupo HRAC · Adventicia <span id="sort-ex-icon-materias" class="ml-1 text-agro-200/50">↕</span>
                 </th>
@@ -757,10 +772,26 @@
 
         <form id="form-tratamiento" onsubmit="handleRegistrarTratamiento(event)" class="mt-5 space-y-6">
           <!-- Datos generales de la aplicación -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fecha del Tratamiento *</label>
               <input type="date" id="trat-fecha" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Época de Tratamiento *</label>
+              <input type="text" id="trat-epoca" list="epocas-tratamiento-datalist" required maxlength="40" placeholder="Ej: Post-emergencia / Pre-siembra" class="w-full rounded-xl border border-blue-300 px-3.5 py-2 text-sm bg-blue-50/40 font-semibold text-gray-900" />
+              <datalist id="epocas-tratamiento-datalist">
+                <option value="Pre-siembra">
+                <option value="Pre-emergencia">
+                <option value="Post-emergencia temprana">
+                <option value="Post-emergencia">
+                <option value="Ahijado">
+                <option value="Encañado">
+                <option value="Espigado / Floración">
+                <option value="Otoño / Invierno">
+                <option value="Primavera">
+                <option value="Barbecho / Rastrojo">
+              </datalist>
             </div>
             <div>
               <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Equipo de Maquinaria / ROMA *</label>
@@ -1066,6 +1097,9 @@
             <p class="text-xs sm:text-sm text-gray-600">Registro oficial desglosado por parcela, cultivo, fecha, producto fitosanitario, registro ROPO, materia activa, HRAC, adventicia y dosis.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="confirmarCambioCampana()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2" title="Cierra la campaña actual borrando tratamientos sin devolver stock al almacén">
+              🔄 Cambio de Campaña
+            </button>
             <button type="button" onclick="exportCuadernoExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -1189,6 +1223,10 @@
             <input type="text" id="edit-prod-cultivo" maxlength="30" class="w-full rounded-xl border border-agro-300 px-3 py-2 text-sm bg-agro-50/40" />
           </div>
           <div>
+            <label class="block text-xs font-bold text-nhBlue uppercase mb-1">Época de Tratamiento</label>
+            <input type="text" id="edit-prod-epoca" list="epocas-tratamiento-datalist" maxlength="40" class="w-full rounded-xl border border-blue-300 px-3 py-2 text-sm bg-blue-50/40" />
+          </div>
+          <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Unidad de Medida *</label>
             <select id="edit-prod-unidad" onchange="updateEditProductoUnidadHint()" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white font-semibold">
               <option value="L">Litros (L)</option>
@@ -1229,6 +1267,44 @@
           </button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-agro-700 hover:bg-agro-800 text-white text-sm font-bold shadow-md">
             Guardar Cambios del Producto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Edición de Cantidad en Historial de Movimientos -->
+  <div id="edit-movimiento-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-gray-200 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+        <div>
+          <h3 class="text-lg font-extrabold text-agro-900">✏️ Regularizar Cantidad del Movimiento</h3>
+          <p class="text-xs text-gray-600">Ajusta la cantidad y el almacén recalculará automáticamente el stock.</p>
+        </div>
+        <button type="button" onclick="closeEditMovimientoModal()" class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 font-bold text-sm">✕</button>
+      </div>
+
+      <form id="form-edit-movimiento" onsubmit="handleGuardarEdicionMovimiento(event)" class="space-y-4">
+        <input type="hidden" id="edit-mov-id" value="" />
+        <div class="bg-agro-50/90 border border-agro-200 rounded-xl p-3 space-y-1 text-xs">
+          <div><span class="font-bold text-gray-600 uppercase">Tipo:</span> <span id="edit-mov-tipo-label" class="font-bold text-gray-900"></span></div>
+          <div><span class="font-bold text-gray-600 uppercase">Producto:</span> <span id="edit-mov-producto-label" class="font-bold text-agro-900"></span></div>
+          <div><span class="font-bold text-gray-600 uppercase">Fecha:</span> <span id="edit-mov-fecha-label" class="font-medium text-gray-800"></span></div>
+          <div><span class="font-bold text-gray-600 uppercase">Cantidad actual:</span> <span id="edit-mov-cant-actual-label" class="font-extrabold text-nhBlue"></span></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nueva Cantidad (<span id="edit-mov-unidad-label">L</span>) *</label>
+          <input type="number" step="0.001" min="0.001" id="edit-mov-nueva-cantidad" required class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm font-bold text-gray-900 bg-white" />
+          <p id="edit-mov-help-text" class="text-[11px] text-gray-500 mt-1"></p>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeEditMovimientoModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-agro-700 hover:bg-agro-800 text-white text-sm font-bold shadow-md">
+            Guardar Regularización
           </button>
         </div>
       </form>
@@ -1348,6 +1424,7 @@
       const productos = normalizeArrayFromFirebase(data.productos).map(p => ({
         ...p,
         cultivo: p.cultivo ? String(p.cultivo).trim().slice(0, 30) : '',
+        epocaTratamiento: p.epocaTratamiento ? String(p.epocaTratamiento).trim().slice(0, 40) : '',
         dosisMedia: (p.dosisMedia !== undefined && p.dosisMedia !== null && !isNaN(Number(p.dosisMedia))) ? Number(p.dosisMedia) : 0,
         precioUnitario: (p.precioUnitario !== undefined && p.precioUnitario !== null && !isNaN(Number(p.precioUnitario))) ? Number(p.precioUnitario) : 0,
         materias: normalizeArrayFromFirebase(p.materias)
@@ -1643,6 +1720,7 @@
             nombre: 'Roundup Ultimate',
             ropo: 'ES-00452',
             cultivo: 'Barbecho / Pre-siembra',
+            epocaTratamiento: 'Pre-siembra',
             materias: [
               { nombre: 'Glifosato 45% (sal potásica)', hrac: 'Grupo 9 (G)', adventicia: 'Gramíneas y hoja ancha anual/vivaz' }
             ],
@@ -1658,6 +1736,7 @@
             nombre: 'Atlantis Activ',
             ropo: 'ES-01128',
             cultivo: 'Trigo Blando',
+            epocaTratamiento: 'Post-emergencia',
             materias: [
               { nombre: 'Mesosulfurón-metil 3%', hrac: 'Grupo 2 (B)', adventicia: 'Vallico (Lolium) y bromo' },
               { nombre: 'Iodosulfurón-metil-sodio 0,6%', hrac: 'Grupo 2 (B)', adventicia: 'Amapola y malas hierbas de hoja ancha' },
@@ -1725,6 +1804,7 @@
           {
             id: 'trat_demo_1',
             fecha: '2026-03-14',
+            epocaTratamiento: 'Post-emergencia',
             equipo: DEFAULT_EQUIPO_MAQUINARIA,
             obs: 'Herbicida post-emergencia cereal en una misma carga',
             superficieConjunta: 20.00,
@@ -1888,6 +1968,38 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    function getSiguienteCampanaStr(actual) {
+      const match = String(actual || '').match(/^(\d{4})\s*\/\s*(\d{4})$/);
+      if (match) {
+        const y1 = parseInt(match[1], 10) + 1;
+        const y2 = parseInt(match[2], 10) + 1;
+        return `${y1}/${y2}`;
+      }
+      const singleYear = String(actual || '').match(/^(\d{4})$/);
+      if (singleYear) {
+        return String(parseInt(singleYear[1], 10) + 1);
+      }
+      return actual || '2027/2028';
+    }
+
+    function confirmarCambioCampana() {
+      const campanaActual = appState.meta.campana || '2026/2027';
+      const siguienteCampana = getSiguienteCampanaStr(campanaActual);
+
+      openModal(
+        'Cambio de Campaña Agrícola',
+        `Se borrarán todos los tratamientos realizados en la campaña ${campanaActual} SIN devolver las unidades gastadas al almacén (las Existencias de Almacén actuales se mantendrán intactas). Los Informes, Trazabilidad y Cuaderno de Campo quedarán a cero y la campaña pasará a ${siguienteCampana}. ¿Deseas continuar?`,
+        () => {
+          appState.tratamientos = [];
+          appState.movimientos = appState.movimientos.filter(m => m.tipo !== 'SALIDA_TRATAMIENTO');
+          appState.meta.campana = siguienteCampana;
+          saveToStorage();
+          renderAll();
+          showToast(`Cambio de campaña completado (${siguienteCampana}). Tratamientos reiniciados manteniendo las existencias actuales del almacén.`, 'success');
+        }
+      );
     }
 
     function confirmarBorradoSelectivo() {
@@ -2092,6 +2204,7 @@
       const nombre = document.getElementById('ent-nombre').value.trim();
       const ropo = document.getElementById('ent-ropo').value.trim().toUpperCase();
       const cultivo = (document.getElementById('ent-cultivo')?.value || '').trim().slice(0, 30);
+      const epocaTratamiento = (document.getElementById('ent-epoca')?.value || '').trim().slice(0, 40);
       const cantidad = roundNum(parseFloat(document.getElementById('ent-cantidad').value), 3);
       const unidad = document.getElementById('ent-unidad').value;
       const dosisMedia = roundNum(parseFloat(document.getElementById('ent-dosis-media').value), 3);
@@ -2144,6 +2257,7 @@
         producto.nombre = nombre;
         producto.ropo = ropo;
         producto.cultivo = cultivo;
+        if (epocaTratamiento) producto.epocaTratamiento = epocaTratamiento;
         producto.comprado = roundNum(producto.comprado + cantidad, 3);
         producto.disponible = roundNum(producto.disponible + cantidad, 3);
         producto.materias = materiasValidas;
@@ -2156,6 +2270,7 @@
           nombre,
           ropo,
           cultivo,
+          epocaTratamiento,
           materias: materiasValidas,
           unidad,
           dosisMedia,
@@ -2196,6 +2311,8 @@
         document.getElementById('ent-unidad').value = existing.unidad;
         const cultivoEl = document.getElementById('ent-cultivo');
         if (cultivoEl) cultivoEl.value = existing.cultivo || '';
+        const epocaEl = document.getElementById('ent-epoca');
+        if (epocaEl) epocaEl.value = existing.epocaTratamiento || '';
         updateEntradaUnidadHint();
         const dosisEl = document.getElementById('ent-dosis-media');
         if (dosisEl && Number(existing.dosisMedia) > 0) {
@@ -2279,6 +2396,7 @@
         'nombre',
         'ropo',
         'cultivo',
+        'epocaTratamiento',
         'materias',
         'comprado',
         'gastado',
@@ -2329,10 +2447,12 @@
       const filtered = getSortedExistencias(appState.productos.filter(p => {
         const materiasTxt = formatProductMateriasText(p).toLowerCase();
         const cultivoTxt = (p.cultivo || '').toLowerCase();
+        const epocaTxt = (p.epocaTratamiento || '').toLowerCase();
         const matchesQuery =
           p.nombre.toLowerCase().includes(query) ||
           p.ropo.toLowerCase().includes(query) ||
           cultivoTxt.includes(query) ||
+          epocaTxt.includes(query) ||
           materiasTxt.includes(query);
 
         if (!matchesQuery) return false;
@@ -2352,7 +2472,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="12" class="px-4 py-8 text-center text-gray-500 text-sm">
+            <td colspan="13" class="px-4 py-8 text-center text-gray-500 text-sm">
               No se encontraron productos que coincidan con los filtros seleccionados.
             </td>
           </tr>
@@ -2377,6 +2497,7 @@
           ? `<span class="font-extrabold text-nhBlue">${formatNum(supAplicar, 2)} ha</span>`
           : `<span class="text-xs text-gray-400" title="Introduce la dosis media para calcular la superficie">—</span>`;
         const safeCultivoVal = (p.cultivo || '').replace(/"/g, '&quot;');
+        const safeEpocaVal = (p.epocaTratamiento || '').replace(/"/g, '&quot;');
 
         return `
           <tr class="hover:bg-agro-50/60 transition align-top">
@@ -2386,7 +2507,13 @@
               <input type="text" maxlength="30" value="${safeCultivoVal}" placeholder="Sin asignar"
                 onchange="updateProductoCultivo('${p.id}', this.value)"
                 aria-label="Cultivo de ${p.nombre}"
-                class="w-32 rounded-lg border border-gray-200 hover:border-agro-300 focus:border-agro-600 focus:outline-none px-2 py-1 text-xs font-semibold text-agro-900 bg-agro-50/40" />
+                class="w-28 rounded-lg border border-gray-200 hover:border-agro-300 focus:border-agro-600 focus:outline-none px-2 py-1 text-xs font-semibold text-agro-900 bg-agro-50/40" />
+            </td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <input type="text" list="epocas-tratamiento-datalist" maxlength="40" value="${safeEpocaVal}" placeholder="Sin época"
+                onchange="updateProductoEpocaTratamiento('${p.id}', this.value)"
+                aria-label="Época de tratamiento de ${p.nombre}"
+                class="w-32 rounded-lg border border-blue-200 hover:border-blue-400 focus:border-nhBlue focus:outline-none px-2 py-1 text-xs font-semibold text-nhBlue bg-blue-50/40" />
             </td>
             <td class="px-3 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
             <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
@@ -2435,6 +2562,15 @@
       saveToStorage();
       renderExistencias();
       showToast(`Cultivo de "${prod.nombre}" actualizado${prod.cultivo ? `: ${prod.cultivo}` : ' (vacío)'}.`, 'info');
+    }
+
+    function updateProductoEpocaTratamiento(prodId, rawVal) {
+      const prod = appState.productos.find(p => p.id === prodId);
+      if (!prod) return;
+      prod.epocaTratamiento = String(rawVal || '').trim().slice(0, 40);
+      saveToStorage();
+      renderExistencias();
+      showToast(`Época de tratamiento de "${prod.nombre}" actualizada${prod.epocaTratamiento ? `: ${prod.epocaTratamiento}` : ' (vacía)'}.`, 'info');
     }
 
     function updateProductoPrecioUnitario(prodId, rawVal) {
@@ -2541,6 +2677,7 @@
       document.getElementById('edit-prod-nombre').value = prod.nombre || '';
       document.getElementById('edit-prod-ropo').value = prod.ropo || '';
       document.getElementById('edit-prod-cultivo').value = prod.cultivo || '';
+      document.getElementById('edit-prod-epoca').value = prod.epocaTratamiento || '';
       document.getElementById('edit-prod-unidad').value = prod.unidad || 'L';
       document.getElementById('edit-prod-dosis').value = Number(prod.dosisMedia) > 0 ? prod.dosisMedia : '';
       document.getElementById('edit-prod-precio').value = Number(prod.precioUnitario) > 0 ? prod.precioUnitario : '';
@@ -2575,6 +2712,7 @@
       const nombre = document.getElementById('edit-prod-nombre').value.trim();
       const ropo = document.getElementById('edit-prod-ropo').value.trim().toUpperCase();
       const cultivo = document.getElementById('edit-prod-cultivo').value.trim().slice(0, 30);
+      const epocaTratamiento = (document.getElementById('edit-prod-epoca')?.value || '').trim().slice(0, 40);
       const unidad = document.getElementById('edit-prod-unidad').value;
       const dosisRaw = parseFloat(document.getElementById('edit-prod-dosis').value);
       const precioRaw = parseFloat(document.getElementById('edit-prod-precio').value);
@@ -2605,6 +2743,7 @@
       prod.nombre = nombre;
       prod.ropo = ropo;
       prod.cultivo = cultivo;
+      prod.epocaTratamiento = epocaTratamiento;
       prod.unidad = unidad;
       prod.dosisMedia = (!isNaN(dosisRaw) && dosisRaw > 0) ? roundNum(dosisRaw, 3) : 0;
       prod.precioUnitario = (!isNaN(precioRaw) && precioRaw > 0) ? roundNum(precioRaw, 2) : 0;
@@ -3424,11 +3563,17 @@
     function handleRegistrarTratamiento(e) {
       e.preventDefault();
       const fecha = document.getElementById('trat-fecha').value;
+      const epocaTratamiento = (document.getElementById('trat-epoca')?.value || '').trim().slice(0, 40);
       const equipo = document.getElementById('trat-equipo').value.trim() || appState.meta.equipoHabitual || DEFAULT_EQUIPO_MAQUINARIA;
       const obs = document.getElementById('trat-obs').value.trim();
 
       if (!fecha) {
         showToast('Indica la fecha del tratamiento.', 'error');
+        return;
+      }
+
+      if (!epocaTratamiento) {
+        showToast('Indica la época de tratamiento.', 'error');
         return;
       }
 
@@ -3517,6 +3662,7 @@
 
         prod.gastado = roundNum(prod.gastado + cantTotal, 3);
         prod.disponible = roundNum(prod.disponible - cantTotal, 3);
+        prod.epocaTratamiento = epocaTratamiento;
 
         productosAplicados.push({
           productoId: prod.id,
@@ -3539,13 +3685,14 @@
           productoNombre: prod.nombre,
           unidad: prod.unidad,
           cantidad: cantTotal,
-          detalle: `Tratamiento en ${parcelasTratadas.length} parcela(s): ${nombresParcelas} · Sup. conjunta: ${formatNum(superficieConjunta, 2)} ha · Dosis: ${formatNum(dosisHa, 3)} ${prod.unidad}/ha`
+          detalle: `Tratamiento (${epocaTratamiento}) en ${parcelasTratadas.length} parcela(s): ${nombresParcelas} · Sup. conjunta: ${formatNum(superficieConjunta, 2)} ha · Dosis: ${formatNum(dosisHa, 3)} ${prod.unidad}/ha`
         });
       }
 
       appState.tratamientos.unshift({
         id: tratId,
         fecha,
+        epocaTratamiento,
         equipo,
         obs,
         superficieConjunta,
@@ -3841,14 +3988,139 @@
             <td class="px-3 py-2.5 font-bold text-gray-900">${m.productoNombre}</td>
             <td class="px-3 py-2.5 text-right whitespace-nowrap">${cantDisplay}</td>
             <td class="px-3 py-2.5 text-xs text-gray-600">${m.detalle}</td>
-            <td class="px-3 py-2.5 text-center">
-              <button onclick="anularMovimiento('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition" title="Anular movimiento y revertir existencias">
+            <td class="px-3 py-2.5 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openEditMovimientoModal('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-nhBlue hover:bg-blue-100 transition" title="Editar cantidad del movimiento para regularizar errores">
+                Editar
+              </button>
+              <button type="button" onclick="anularMovimiento('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition" title="Anular movimiento y revertir existencias">
                 Anular
               </button>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function openEditMovimientoModal(movId) {
+      const mov = appState.movimientos.find(m => m.id === movId);
+      if (!mov) return;
+
+      const tipoNames = {
+        ENTRADA: '📥 Entrada de Almacén (+)',
+        SALIDA_TRATAMIENTO: '🚜 Salida por Tratamiento (-)',
+        SALIDA_DIRECTA: '📤 Salida Directa (-)'
+      };
+
+      document.getElementById('edit-mov-id').value = mov.id;
+      document.getElementById('edit-mov-tipo-label').textContent = tipoNames[mov.tipo] || mov.tipo;
+      document.getElementById('edit-mov-producto-label').textContent = mov.productoNombre || '-';
+      document.getElementById('edit-mov-fecha-label').textContent = formatDateES(mov.fecha);
+      document.getElementById('edit-mov-cant-actual-label').textContent = `${formatNum(mov.cantidad, 3)} ${mov.unidad}`;
+      document.getElementById('edit-mov-unidad-label').textContent = mov.unidad || 'L';
+      document.getElementById('edit-mov-nueva-cantidad').value = mov.cantidad;
+
+      const helpEl = document.getElementById('edit-mov-help-text');
+      if (helpEl) {
+        if (mov.tipo === 'SALIDA_TRATAMIENTO') {
+          helpEl.textContent = 'Al modificar esta cantidad también se actualizará automáticamente la dosis/ha y consumo del tratamiento asociado.';
+        } else if (mov.tipo === 'ENTRADA') {
+          helpEl.textContent = 'Se ajustarán las unidades compradas y disponibles en el almacén según la diferencia.';
+        } else {
+          helpEl.textContent = 'Se ajustarán las unidades gastadas y disponibles en el almacén según la diferencia.';
+        }
+      }
+
+      const modal = document.getElementById('edit-movimiento-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditMovimientoModal() {
+      const modal = document.getElementById('edit-movimiento-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleGuardarEdicionMovimiento(e) {
+      e.preventDefault();
+      const movId = document.getElementById('edit-mov-id').value;
+      const mov = appState.movimientos.find(m => m.id === movId);
+      if (!mov) return;
+
+      const nuevaCantidad = roundNum(parseFloat(document.getElementById('edit-mov-nueva-cantidad').value), 3);
+      if (isNaN(nuevaCantidad) || nuevaCantidad <= 0) {
+        showToast('La nueva cantidad debe ser mayor que 0.', 'error');
+        return;
+      }
+
+      const cantidadAnterior = roundNum(Number(mov.cantidad) || 0, 3);
+      const delta = roundNum(nuevaCantidad - cantidadAnterior, 3);
+      if (delta === 0) {
+        closeEditMovimientoModal();
+        return;
+      }
+
+      const prod = appState.productos.find(p => p.id === mov.productoId);
+
+      if (mov.tipo === 'ENTRADA') {
+        if (prod) {
+          const nuevoDisponible = roundNum(prod.disponible + delta, 3);
+          if (nuevoDisponible < 0) {
+            showToast(
+              `No se puede reducir tanto esta entrada porque dejaría el stock disponible en negativo (${formatNum(nuevoDisponible, 3)} ${prod.unidad}).`,
+              'error'
+            );
+            return;
+          }
+          prod.comprado = roundNum(Math.max(0, prod.comprado + delta), 3);
+          prod.disponible = nuevoDisponible;
+        }
+      } else if (mov.tipo === 'SALIDA_DIRECTA' || mov.tipo === 'SALIDA_TRATAMIENTO') {
+        if (prod) {
+          const nuevoDisponible = roundNum(prod.disponible - delta, 3);
+          if (nuevoDisponible < 0) {
+            showToast(
+              `Stock insuficiente en almacén para aumentar esta salida en ${formatNum(delta, 3)} ${prod.unidad} (disponible actual: ${formatNum(prod.disponible, 3)} ${prod.unidad}).`,
+              'error'
+            );
+            return;
+          }
+          prod.gastado = roundNum(Math.max(0, prod.gastado + delta), 3);
+          prod.disponible = nuevoDisponible;
+        }
+
+        if (mov.tipo === 'SALIDA_TRATAMIENTO' && mov.tratamientoId) {
+          const trat = appState.tratamientos.find(t => t.id === mov.tratamientoId);
+          if (trat) {
+            const supConjunta = roundNum(
+              Number(trat.superficieConjunta) || trat.parcelas.reduce((acc, p) => acc + (Number(p.supTratada) || 0), 0),
+              4
+            );
+            const prodEnTrat = trat.productos.find(
+              pr => pr.productoId === mov.productoId || pr.nombre === mov.productoNombre
+            );
+            if (prodEnTrat) {
+              prodEnTrat.cantidadTotal = nuevaCantidad;
+              prodEnTrat.dosisHa = supConjunta > 0 ? roundNum(nuevaCantidad / supConjunta, 3) : 0;
+
+              const nombresParcelas = trat.parcelas
+                .map(pt => `${pt.numeracion} (${formatNum(pt.supTratada, 2)} ha)`)
+                .join(', ');
+              const epocaTxt = trat.epocaTratamiento ? ` (${trat.epocaTratamiento})` : '';
+              mov.detalle = `Tratamiento${epocaTxt} en ${trat.parcelas.length} parcela(s): ${nombresParcelas} · Sup. conjunta: ${formatNum(supConjunta, 2)} ha · Dosis: ${formatNum(prodEnTrat.dosisHa, 3)} ${mov.unidad}/ha`;
+            }
+          }
+        }
+      }
+
+      mov.cantidad = nuevaCantidad;
+      saveToStorage();
+      closeEditMovimientoModal();
+      renderAll();
+      showToast(
+        `Movimiento regularizado: ${mov.productoNombre} pasa de ${formatNum(cantidadAnterior, 2)} a ${formatNum(nuevaCantidad, 2)} ${mov.unidad}.`,
+        'success'
+      );
     }
 
     function anularMovimiento(movId) {
@@ -3960,7 +4232,7 @@
               adventiciaText,
               dosisHa: `${formatNum(prod.dosisHa, 3)} ${prod.unidad}/ha`,
               consumo: `${formatNum(consumoParcela, 2)} ${prod.unidad}`,
-              equipoObs: [t.equipo, t.obs].filter(Boolean).join(' · ') || '-'
+              equipoObs: [t.epocaTratamiento ? `Época: ${t.epocaTratamiento}` : '', t.equipo, t.obs].filter(Boolean).join(' · ') || '-'
             });
           });
         });
@@ -4138,6 +4410,7 @@
       switchTab,
       exportBackupJSON,
       importBackupJSON,
+      confirmarCambioCampana,
       confirmarBorradoSelectivo,
       addMateriaActivaRow,
       removeMateriaActivaRow,
@@ -4150,6 +4423,7 @@
       toggleExistenciasSort,
       setExistenciasSortFromSelect,
       updateProductoCultivo,
+      updateProductoEpocaTratamiento,
       updateProductoPrecioUnitario,
       updateProductoDosisMedia,
       openEditProductoModal,
@@ -4186,6 +4460,9 @@
       renderInformes,
       renderHistorial,
       toggleHistorialSort,
+      openEditMovimientoModal,
+      closeEditMovimientoModal,
+      handleGuardarEdicionMovimiento,
       anularMovimiento,
       saveMetaExplotacion,
       exportCuadernoExcel,
