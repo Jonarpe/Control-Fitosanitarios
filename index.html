@@ -132,6 +132,54 @@
         padding: 4px 5px !important;
       }
     }
+
+    :root {
+      --brand-header-height: 82px;
+    }
+
+    /* Cabecera fija superior dentro de cada pestaña */
+    .sticky-tab-header {
+      position: sticky;
+      top: var(--brand-header-height, 82px);
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Contenedor con desplazamiento para que la cabecera de la tabla (thead) permanezca fija */
+    .sticky-table-wrap {
+      max-height: calc(100vh - var(--brand-header-height, 82px) - 155px);
+      overflow-y: auto;
+      overflow-x: auto;
+    }
+    .sticky-table-wrap thead th {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background-color: inherit;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    }
+    .sticky-table-wrap thead {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+    }
+
+    @media print {
+      .sticky-tab-header {
+        position: static !important;
+        background: white !important;
+      }
+      .sticky-table-wrap {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .sticky-table-wrap thead th {
+        position: static !important;
+        box-shadow: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col relative selection:bg-agro-200 selection:text-agro-900 overflow-x-clip">
@@ -288,8 +336,8 @@
   <!-- =======================================================================
        CABECERA PRINCIPAL Y NAVEGACIÓN (SIN BARRA DE DESPLAZAMIENTO)
   ======================================================================== -->
-  <header class="sticky top-0 z-30 glass-card border-b border-agro-200 shadow-md no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+  <header id="sticky-brand-header" class="sticky top-0 z-40 glass-card border-b border-agro-200 shadow-md no-print">
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-3">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <!-- Identidad de la aplicación con el logotipo de PERUJO Explotación Agraria -->
         <div class="flex items-center gap-3.5">
@@ -331,6 +379,11 @@
           </div>
         </div>
 
+    </div>
+  </header>
+
+  <div class="relative z-20 glass-card border-b border-agro-200 shadow-sm no-print">
+      <div class="w-full px-4 sm:px-6 lg:px-8 py-3">
         <!-- Controles de Copia de Seguridad (JSON), Restaurar y Borrado Selectivo -->
         <div class="flex flex-wrap items-center gap-2">
           <span id="save-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
@@ -400,14 +453,14 @@
         <button type="button" onclick="switchTab('informes')" data-tab="informes" class="tab-btn px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold leading-tight text-center transition">
           📊 Informes y<br/>Trazabilidad
         </button>
-      </nav>
-    </div>
-  </header>
+        </nav>
+      </div>
+  </div>
 
   <!-- =======================================================================
        CONTENIDO PRINCIPAL DE LA APLICACIÓN
   ======================================================================== -->
-  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="relative z-10 flex-1 w-full max-w-none px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- ===================================================================
          SECCIÓN 1: PARCELAS SIGPAC
@@ -483,7 +536,7 @@
 
       <!-- Listado imprimible/exportable de parcelas -->
       <div id="printable-parcelas" class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header flex flex-col lg:flex-row lg:items-center justify-between gap-3 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <div>
             <h3 class="text-lg font-bold text-agro-900">Listado de Parcelas Registradas</h3>
             <p id="print-parcelas-meta" class="text-xs text-gray-600 mt-0.5">Relación de recintos SIGPAC activos en la explotación.</p>
@@ -523,7 +576,7 @@
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div class="mt-4 sticky-table-wrap rounded-xl border border-gray-200 bg-white">
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-800 text-white text-xs uppercase">
               <tr>
@@ -568,7 +621,7 @@
     ==================================================================== -->
     <section id="view-entradas" class="tab-view hidden space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">📥 Entrada de Producto Fitosanitario</h2>
             <p class="text-xs sm:text-sm text-gray-600">Registra compras o entradas en almacén con hasta 3 materias activas, su grupo HRAC y la adventicia a combatir.</p>
@@ -660,7 +713,7 @@
     ==================================================================== -->
     <section id="view-existencias" class="tab-view space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header flex flex-col lg:flex-row lg:items-center justify-between gap-4 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">📦 Control de Existencias en Almacén</h2>
             <p class="text-xs sm:text-sm text-gray-600">Consulta el inventario actualizado de fitosanitarios comprados, gastados y disponibles.</p>
@@ -678,6 +731,8 @@
                 <option value="nombre-desc">Nombre Comercial (Z → A ↓)</option>
                 <option value="ropo-asc">Nº Reg. ROPO (Ascendente ↑)</option>
                 <option value="ropo-desc">Nº Reg. ROPO (Descendente ↓)</option>
+                <option value="disponible-desc">Disponible (Mayor a Menor ↓)</option>
+                <option value="disponible-asc">Disponible (Menor a Mayor ↑)</option>
                 <option value="cultivo-asc">Cultivo (A → Z ↑)</option>
                 <option value="cultivo-desc">Cultivo (Z → A ↓)</option>
                 <option value="materias-asc">Materias Activas (A → Z ↑)</option>
@@ -686,8 +741,6 @@
                 <option value="comprado-asc">Comprado (Menor a Mayor ↑)</option>
                 <option value="gastado-desc">Gastado (Mayor a Menor ↓)</option>
                 <option value="gastado-asc">Gastado (Menor a Mayor ↑)</option>
-                <option value="disponible-desc">Disponible (Mayor a Menor ↓)</option>
-                <option value="disponible-asc">Disponible (Menor a Mayor ↑)</option>
                 <option value="precioUnitario-desc">Precio sin IVA (Mayor a Menor ↓)</option>
                 <option value="precioUnitario-asc">Precio sin IVA (Menor a Mayor ↑)</option>
                 <option value="dosisMedia-desc">Dosis Media (Mayor a Menor ↓)</option>
@@ -709,7 +762,7 @@
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div class="mt-4 sticky-table-wrap rounded-xl border border-gray-200 bg-white">
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-800 text-white text-xs uppercase">
               <tr>
@@ -718,6 +771,9 @@
                 </th>
                 <th onclick="toggleExistenciasSort('ropo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Nº Registro ROPO">
                   Nº Reg. ROPO <span id="sort-ex-icon-ropo" class="ml-1 text-agro-200/50">↕</span>
+                </th>
+                <th onclick="toggleExistenciasSort('disponible')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Disponible">
+                  Disponible <span id="sort-ex-icon-disponible" class="ml-1 text-agro-200/50">↕</span>
                 </th>
                 <th onclick="toggleExistenciasSort('cultivo')" class="px-3 py-3 text-left font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Cultivo">
                   Cultivo <span id="sort-ex-icon-cultivo" class="ml-1 text-agro-200/50">↕</span>
@@ -733,9 +789,6 @@
                 </th>
                 <th onclick="toggleExistenciasSort('gastado')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Gastado">
                   Gastado <span id="sort-ex-icon-gastado" class="ml-1 text-agro-200/50">↕</span>
-                </th>
-                <th onclick="toggleExistenciasSort('disponible')" class="px-3 py-3 text-right font-bold cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Pulsa para ordenar por Disponible">
-                  Disponible <span id="sort-ex-icon-disponible" class="ml-1 text-agro-200/50">↕</span>
                 </th>
                 <th onclick="toggleExistenciasSort('precioUnitario')" class="px-3 py-3 text-right font-bold bg-emerald-950/50 cursor-pointer hover:bg-agro-700 select-none transition whitespace-nowrap" title="Editable directamente o desde Editar producto · Pulsa para ordenar por Precio">
                   Precio s/IVA <span id="sort-ex-icon-precioUnitario" class="ml-1 text-agro-200/50">↕</span>
@@ -763,7 +816,7 @@
     ==================================================================== -->
     <section id="view-tratamientos" class="tab-view hidden space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <h2 class="text-lg sm:text-xl font-bold text-agro-900">🚜 Registro de Tratamientos Multiparcela</h2>
           <p class="text-xs sm:text-sm text-gray-600">
             Selecciona una o varias parcelas tratadas en la misma carga y hasta 4 productos. La dosis/ha se calcula automáticamente repartiendo el consumo total entre la superficie conjunta tratada.
@@ -830,7 +883,7 @@
             <!-- Listado multi-selección de parcelas con casillas de verificación -->
             <div id="trat-parcelas-multiselect-list" class="max-h-52 overflow-y-auto rounded-xl border border-blue-200 bg-white divide-y divide-gray-100 shadow-2xs"></div>
 
-            <div class="overflow-x-auto rounded-xl border border-blue-200 bg-white">
+            <div class="sticky-table-wrap rounded-xl border border-blue-200 bg-white">
               <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-blue-900 text-white text-xs uppercase">
                   <tr>
@@ -866,7 +919,7 @@
               </button>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-agro-200 bg-white">
+            <div class="sticky-table-wrap rounded-xl border border-agro-200 bg-white">
               <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-agro-800 text-white text-xs uppercase">
                   <tr>
@@ -900,7 +953,7 @@
     ==================================================================== -->
     <section id="view-salidas" class="tab-view hidden space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6 max-w-3xl mx-auto">
-        <div class="pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <h2 class="text-lg sm:text-xl font-bold text-agro-900">📤 Salida Directa de Almacén</h2>
           <p class="text-xs sm:text-sm text-gray-600">Registra salidas manuales de producto sin asociar a un tratamiento de parcela (regularizaciones, devoluciones, etc.).</p>
         </div>
@@ -945,7 +998,7 @@
     <section id="view-informes" class="tab-view hidden space-y-6">
       <!-- Resumen General de Superficie y Dosis Media -->
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header flex flex-col sm:flex-row sm:items-center justify-between gap-3 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">📊 Informes de Consumo y Dosis Media por Hectárea</h2>
             <p class="text-xs sm:text-sm text-gray-600">Resumen consolidado de cantidades utilizadas por hectárea y superficie total acumulada tratada.</p>
@@ -964,7 +1017,7 @@
 
         <div class="mt-4">
           <h3 class="text-xs font-extrabold uppercase text-gray-600 mb-2">Cantidades Utilizadas y Dosis Media por Hectárea (por Producto)</h3>
-          <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+          <div class="sticky-table-wrap rounded-xl border border-gray-200 bg-white">
             <table class="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
               <thead class="bg-gray-100 text-gray-700">
                 <tr>
@@ -990,7 +1043,7 @@
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div class="mt-4 sticky-table-wrap rounded-xl border border-gray-200 bg-white">
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-emerald-900 text-white text-xs uppercase">
               <tr>
@@ -1019,7 +1072,7 @@
           </select>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div class="mt-4 sticky-table-wrap rounded-xl border border-gray-200 bg-white">
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-agro-100/80 text-agro-900 text-xs uppercase">
               <tr>
@@ -1043,7 +1096,7 @@
     ==================================================================== -->
     <section id="view-historial" class="tab-view hidden space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div class="sticky-tab-header flex flex-col sm:flex-row sm:items-center justify-between gap-4 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">🕒 Historial Completo de Movimientos</h2>
             <p class="text-xs sm:text-sm text-gray-600">Auditoría cronológica de todas las entradas por albarán y salidas por tratamientos o ajustes.</p>
@@ -1058,7 +1111,7 @@
           </div>
         </div>
 
-        <div class="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div class="mt-4 sticky-table-wrap rounded-xl border border-gray-200 bg-white">
           <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-100 text-gray-700 text-xs uppercase">
               <tr>
@@ -1091,7 +1144,7 @@
     ==================================================================== -->
     <section id="view-cuaderno" class="tab-view hidden space-y-6">
       <div class="glass-card rounded-2xl p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-200 no-print">
+        <div class="sticky-tab-header flex flex-col lg:flex-row lg:items-center justify-between gap-4 -mx-5 sm:-mx-6 -mt-5 sm:-mt-6 px-5 sm:px-6 pt-5 sm:pt-6 pb-4 rounded-t-2xl border-b border-gray-200 no-print">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-agro-900">📒 Cuaderno de Campo de la Explotación</h2>
             <p class="text-xs sm:text-sm text-gray-600">Registro oficial desglosado por parcela, cultivo, fecha, producto fitosanitario, registro ROPO, materia activa, HRAC, adventicia y dosis.</p>
@@ -1153,7 +1206,7 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="sticky-table-wrap">
             <table id="cuaderno-table" class="min-w-full divide-y divide-gray-300 text-xs">
               <thead class="bg-agro-800 text-white">
                 <tr>
@@ -2503,6 +2556,9 @@
           <tr class="hover:bg-agro-50/60 transition align-top">
             <td class="px-3 py-3 font-bold text-gray-900">${p.nombre}</td>
             <td class="px-3 py-3 font-mono text-xs text-gray-600">${p.ropo}</td>
+            <td class="px-3 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
+              ${formatNum(p.disponible, 2)} ${p.unidad}
+            </td>
             <td class="px-3 py-3 whitespace-nowrap">
               <input type="text" maxlength="30" value="${safeCultivoVal}" placeholder="Sin asignar"
                 onchange="updateProductoCultivo('${p.id}', this.value)"
@@ -2518,9 +2574,6 @@
             <td class="px-3 py-3 text-gray-700">${formatProductMateriasHTML(p)}</td>
             <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.comprado, 2)} ${p.unidad}</td>
             <td class="px-3 py-3 text-right text-gray-700 font-medium whitespace-nowrap">${formatNum(p.gastado, 2)} ${p.unidad}</td>
-            <td class="px-3 py-3 text-right font-extrabold whitespace-nowrap ${p.disponible > 0 ? 'text-agro-800' : 'text-red-600'}">
-              ${formatNum(p.disponible, 2)} ${p.unidad}
-            </td>
             <td class="px-3 py-3 text-right whitespace-nowrap bg-emerald-50/35">
               <div class="inline-flex items-center justify-end gap-1">
                 <input type="number" step="0.01" min="0" value="${precioVal > 0 ? precioVal : ''}" placeholder="0.00"
@@ -4470,6 +4523,18 @@
       closeModal
     });
   
+  
+    function updateStickyHeaderOffset() {
+      const brandHeader = document.getElementById('sticky-brand-header');
+      if (brandHeader) {
+        const h = Math.ceil(brandHeader.getBoundingClientRect().height);
+        document.documentElement.style.setProperty('--brand-header-height', h + 'px');
+      }
+    }
+    window.addEventListener('resize', updateStickyHeaderOffset);
+    window.addEventListener('DOMContentLoaded', updateStickyHeaderOffset);
+    setTimeout(updateStickyHeaderOffset, 150);
+
   </script>
 </body>
 </html>
